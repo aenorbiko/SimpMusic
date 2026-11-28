@@ -91,14 +91,28 @@ def apply_start_radio_patch(root):
         start = source.index("    private suspend fun restoreSavedQueue(")
         end = source.index("    override fun shouldReleaseOnTaskRemoved()", start)
         old_restore = source[start:end]
-        name = "playlistName = dataStoreManager.playlistFromSaved.first(),"
-        assert old_restore.count(name) == 1, path
-        new_restore = old_restore.replace(name, "playlistName = savedPlaylistName,").replace(
-            "            setQueueData(\n",
-            "            val savedPlaylistName = dataStoreManager.playlistFromSaved.first()\n"
-            "            if (!playWhenReady && deferRestoreForSharedSong()) return@withLock false\n"
-            "            if (!playWhenReady && player.mediaItemCount > 0) return@withLock true\n"
-            "            setQueueData(\n", 1)
+        guard = ("            if (!playWhenReady && deferRestoreForSharedSong()) return@withLock false\n"
+                 "            if (!playWhenReady && player.mediaItemCount > 0) return@withLock true\n")
+        if "val restoredPlaylistName = dataStoreManager.playlistFromSaved.first()" in old_restore:
+            # Android's earlier Enhanced patch already reads the name and star
+            # snapshot. Keep the reads, but publish the stars only after the guard.
+            badge = "            EnhancedMediaBridge.recommendedTrackIds.value =\n"
+            assert old_restore.count(badge) == 1, path
+            new_restore = old_restore.replace(badge, "            val restoredRecommendedIds =\n")
+            before_queue = "            setQueueData(\n"
+            assert new_restore.count(before_queue) == 1, path
+            new_restore = new_restore.replace(before_queue,
+                "            val savedPlaylistName = restoredPlaylistName\n" + guard +
+                "            EnhancedMediaBridge.recommendedTrackIds.value = restoredRecommendedIds\n" +
+                before_queue)
+            new_restore = new_restore.replace("playlistName = restoredPlaylistName,", "playlistName = savedPlaylistName,")
+        else:
+            name = "playlistName = dataStoreManager.playlistFromSaved.first(),"
+            assert old_restore.count(name) == 1, path
+            new_restore = old_restore.replace(name, "playlistName = savedPlaylistName,").replace(
+                "            setQueueData(\n",
+                "            val savedPlaylistName = dataStoreManager.playlistFromSaved.first()\n" +
+                guard + "            setQueueData(\n", 1)
         edit(path, old_restore, new_restore)
         source = file.read_text()
         start = source.index("    override fun toggleRadio() {")
