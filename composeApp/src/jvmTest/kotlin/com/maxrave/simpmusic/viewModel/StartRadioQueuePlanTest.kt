@@ -68,6 +68,19 @@ class StartRadioQueuePlanTest {
     }
 
     @Test
+    fun externalSongRoutesPreserveYouTubeAndSimpMusicLinks() {
+        assertEquals("video", externalSongVideoId("https", "www.youtube.com", listOf("watch"), "video"))
+        assertEquals("video", externalSongVideoId("https", "music.youtube.com", listOf("watch"), "video"))
+        assertEquals("video", externalSongVideoId("https", "youtu.be", listOf("video"), null))
+        assertEquals("video", externalSongVideoId("https", "simpmusic.org", listOf("app", "watch"), "video"))
+        assertEquals("video", externalSongVideoId("simpmusic", "watch", emptyList(), "video"))
+        assertEquals(null, externalSongVideoId("https", "music.youtube.com", listOf("playlist"), null))
+        assertEquals(null, externalSongVideoId("simpmusic", "notification", emptyList(), "video"))
+        assertEquals(null, externalSongVideoId("simpmusic", "discord-auth", emptyList(), "video"))
+        assertEquals(null, externalSongVideoId("https", "www.youtube.com", listOf("watch"), ""))
+    }
+
+    @Test
     fun selectedRadioCanStartFromEmptyPlayerButNotOverwriteNewPlayback() {
         val request = SelectedRadioRequest(1, null, 0)
         assertTrue(request.isCurrent(1, null, 0))
