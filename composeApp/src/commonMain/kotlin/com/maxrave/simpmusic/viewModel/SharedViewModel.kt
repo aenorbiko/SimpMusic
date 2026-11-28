@@ -141,6 +141,7 @@ import simpmusic.composeapp.generated.resources.shared
 import simpmusic.composeapp.generated.resources.updated
 import simpmusic.composeapp.generated.resources.vote_submitted
 import java.io.FileOutputStream
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 import kotlin.reflect.KClass
 import kotlin.time.Clock
@@ -149,6 +150,10 @@ import kotlin.time.Duration.Companion.days
 // DataStore key for the kotlin-footguns star prompt. Cleared on every version bump,
 // so the ask comes back after an update - same policy as OPEN_APP_TIME.
 const val FOOTGUNS_STAR_KEY = "footguns_starred"
+
+// Process-local diagnostic: detect accidental multiple owners, even if one
+// has been discarded from Koin. No persistence or periodic sampling.
+private val enhancedOwnersCreated = AtomicInteger(0)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SharedViewModel(
@@ -281,6 +286,7 @@ class SharedViewModel(
     // Local persistence has a separate lifetime from Media3's saved track queue.
     // The revision + mutex prevent an old in-flight write from resurrecting an
     // Enhanced session after an explicit mode/source switch.
+    private val enhancedOwnerId = enhancedOwnersCreated.incrementAndGet()
     private val enhancedPerformance = EnhancedPerformanceDiagnostics()
     private val enhancedRadioCache = EnhancedRadioCache<Track>()
     private val enhancedRadioStatistics = EnhancedRadioRequestStatistics(
@@ -317,7 +323,8 @@ class SharedViewModel(
         val radio = enhancedRadioStatistics.report()
         val cache = enhancedRadioCache.report()
         enhancedPerformance.sample(includePss = true)
-        return EnhancedBuildIdentity.reportCaption + "\n\n" + radio + "\n\n" + cache + "\n\n" + enhancedPerformance.report()
+        val owner = "Enhanced owner: #$enhancedOwnerId; created in this process: ${enhancedOwnersCreated.get()}"
+        return EnhancedBuildIdentity.reportCaption + "\n\n" + owner + "\n\n" + radio + "\n\n" + cache + "\n\n" + enhancedPerformance.report()
     }
     suspend fun resetEnhancedStatistics(): Boolean {
         val reset = enhancedRadioStatistics.reset()
@@ -1019,6 +1026,7 @@ class SharedViewModel(
     val shareSavedLyrics: StateFlow<Boolean> get() = _shareSavedLyrics
 
     init {
+        Logger.d("EnhancedOwner", "Created owner #$enhancedOwnerId")
         restoreEnhancedSessionIfSaved()
         // Same shuffle action for media notification and all in-app controls.
         EnhancedMediaBridge.onShuffleClick = { cycleShuffleFromPlayer() }
