@@ -23,6 +23,19 @@ The recommendation engine is a practical approximation based on YouTube Music's 
 
 ## Stable releases
 
+### Android build 103 — External song links (2026-11-29)
+
+**What's new**
+
+- Fix reopening the same song link.
+- Prevent outdated link requests from replacing newer playback.
+
+**Technical details**
+
+- Route supported song links as separate playback requests, consume Android intents, and guard delayed results using the existing Start Radio request revision. Coordinate cold-start queue restoration with external requests.
+- External Links Lab build 102 r46207822609 (b7e4112) passed signed CI. Phone checks accepted for ordinary/repeated links, cold start, SimpMusic links and unavailable songs. Rapid A/B links and switching to a playlist before a link resolves could not be exercised manually because links resolved almost immediately. User explicitly accepted this limitation and approved promotion on 2026-11-29; no additional artificial-delay build requested.
+- Missing videoDetails metadata and full-playlist load errors are separate issues; this release does not fix them.
+
 ### Android build 102 — Single Enhanced owner (2026-11-29)
 
 **What's new**
@@ -32,7 +45,7 @@ The recommendation engine is a practical approximation based on YouTube Music's 
 **Technical details**
 
 - Keep the existing application-wide Koin ViewModel module registered for the process lifetime; Activity creation and destruction no longer recreate the Enhanced owner. Add process-local owner count to diagnostics; recommendation rules and cache unchanged.
-- Signed Single Owner Lab r46203045345 (b3c6e253) passed automated regressions. Phone acceptance: Bluetooth cold recovery preserved Enhanced and stars; first refill processed 7 pairs, committed 5 recommendations, 2 missing due to radio B failure. After closing/reopening the UI with playback continuing, another 7 pairs and 7 recommendations were committed, with no new missing pairs and exactly 28 additional radio page requests. Owner count stayed 1; cumulative process totals 14 decided, 12 committed, 2 missing. User approved Stable promotion on 2026-11-29. Stable publication and upgrade acceptance remain to be verified.
+- Signed Single Owner Lab r46203045345 (b3c6e253) passed automated regressions. Phone acceptance: Bluetooth cold recovery preserved Enhanced and stars; first refill processed 7 pairs, committed 5 recommendations, 2 missing due to radio B failure. After closing/reopening the UI with playback continuing, another 7 pairs and 7 recommendations were committed, with no new missing pairs and exactly 28 additional radio page requests. Owner count stayed 1; cumulative process totals 14 decided, 12 committed, 2 missing. User approved Stable promotion on 2026-11-29. Stable 102 publication verified (bd4bcd2, CI 46207756796); separate Stable upgrade acceptance not explicitly reported.
 
 ### Android build 101 — Faster Enhanced analysis (2026-11-28)
 

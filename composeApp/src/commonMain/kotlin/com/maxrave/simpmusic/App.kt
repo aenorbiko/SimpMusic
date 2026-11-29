@@ -284,11 +284,8 @@ fun App(
                 val youTubeLoggedIn = viewModel.getYouTubeLoggedIn().first() == TRUE
                 viewModel.setIntent(null)
                 when (appPath) {
-                    "watch" -> {
-                        data.getQueryParameter("v")?.let { videoId ->
-                            viewModel.loadSharedMediaItem(videoId)
-                        }
-                    }
+                    // Song links are dispatched once at delivery in setIntent.
+                    "watch" -> Unit
 
                     "playlist" -> {
                         data.getQueryParameter("list")?.let { playlistId ->
@@ -387,7 +384,7 @@ fun App(
                 }
             } else {
                 Logger.d("MainActivity", "onCreate: $data")
-                when (val path = data.pathSegments.firstOrNull()) {
+                when (data.pathSegments.firstOrNull()) {
                     "playlist" -> {
                         data
                             .getQueryParameter("list")
@@ -434,15 +431,7 @@ fun App(
                         }
                     }
 
-                    else -> {
-                        when {
-                            path == "watch" -> data.getQueryParameter("v")
-                            data.host == "youtu.be" -> path
-                            else -> null
-                        }?.let { videoId ->
-                            viewModel.loadSharedMediaItem(videoId)
-                        }
-                    }
+                    else -> Unit
                 }
             }
         }

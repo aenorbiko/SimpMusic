@@ -1,0 +1,33 @@
+name: SimpMusic External Links Lab ARM64 APK
+on:
+  push:
+    branches: [feature/external-song-links]
+  workflow_dispatch:
+    inputs:
+      clean_build:
+        description: Build without restored Gradle caches
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: enhanced-external-song-links-latest-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-debug:
+    uses: ./.github/workflows/enhanced-lab-build.yml
+    with:
+      channel: External Links Lab
+      lab_property: simpmusicSharedLabExperimental
+      expected_package: com.maxrave.simpmusic.dev.startradio
+      release_tag: enhanced-external-song-links-latest
+      asset_name: SimpMusic-External-Links-arm64.apk
+      expected_branch: feature/external-song-links
+      clean_build: ${{ inputs.clean_build == true }}
+      publish: true
+      shared_update: true
+      extra_tests: scripts/test_external_song_links.sh
+      whats_new: |
+        - Open repeated song links and prevent outdated link requests from replacing playback.
+    secrets:
+      signing_bundle: ${{ secrets.SIMP_SIGNING_BUNDLE }}

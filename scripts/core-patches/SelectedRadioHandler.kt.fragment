@@ -9,9 +9,37 @@
         request.isCurrent(startRadioRequestRevision.get(), player.currentMediaItem?.mediaId,
             EnhancedMediaBridge.queueIntentRevision.value)
 
+    override fun captureSharedSongRequest(): SelectedRadioRequest =
+        captureSelectedRadioRequest().also { pendingSharedSongRequest = it }
+
+    private fun deferRestoreForSharedSong(): Boolean {
+        val request = pendingSharedSongRequest ?: return false
+        if (!isSelectedRadioRequestCurrent(request)) return false
+        sharedSongRestoreDeferred = true
+        return true
+    }
+
+    override fun finishSharedSongRequest(request: SelectedRadioRequest) {
+        if (pendingSharedSongRequest != request) return
+        pendingSharedSongRequest = null
+        val deferred = sharedSongRestoreDeferred
+        sharedSongRestoreDeferred = false
+        if (deferred && isSelectedRadioRequestCurrent(request) && player.mediaItemCount == 0) {
+            mayBeRestoreQueue()
+        }
+    }
+
+    override suspend fun applySharedSongIfCurrent(
+        request: SelectedRadioRequest,
+        queue: QueueData.Data,
+    ): Boolean = restoreQueueMutex.withLock {
+        applySelectedRadioIfCurrent(request, queue, sharedSong = true)
+    }
+
     override suspend fun applySelectedRadioIfCurrent(
         request: SelectedRadioRequest,
         queue: QueueData.Data,
+        sharedSong: Boolean,
     ): Boolean = withContext(coroutineScope.coroutineContext.minusKey(Job)) {
         if (!isSelectedRadioRequestCurrent(request)) return@withContext false
         val track = queue.firstPlayedTrack ?: return@withContext false
@@ -35,7 +63,7 @@
         reset()
         setQueueData(queue)
         addMediaItem(track.toGenericMediaItem(), playWhenReady = true)
-        loadPlaylistOrAlbum(0)
+        if (sharedSong) getRelated(track.videoId) else loadPlaylistOrAlbum(0)
         true
     }
 

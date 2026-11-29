@@ -20,7 +20,10 @@ def apply_start_radio_patch(root):
          "    fun toggleRadio()\n\n"
          "    fun captureSelectedRadioRequest(): SelectedRadioRequest\n"
          "    fun isSelectedRadioRequestCurrent(request: SelectedRadioRequest): Boolean\n"
-         "    suspend fun applySelectedRadioIfCurrent(request: SelectedRadioRequest, queue: QueueData.Data): Boolean\n")
+         "    suspend fun applySelectedRadioIfCurrent(request: SelectedRadioRequest, queue: QueueData.Data, sharedSong: Boolean = false): Boolean\n"
+         "    fun captureSharedSongRequest(): SelectedRadioRequest\n"
+         "    fun finishSharedSongRequest(request: SelectedRadioRequest)\n"
+         "    suspend fun applySharedSongIfCurrent(request: SelectedRadioRequest, queue: QueueData.Data): Boolean\n")
     bridge = "domain/src/commonMain/kotlin/com/maxrave/domain/data/player/EnhancedMediaBridge.kt"
     edit(bridge, "    var onShuffleClick: (() -> Unit)? = null\n",
          "    var onShuffleClick: (() -> Unit)? = null\n"
@@ -74,7 +77,43 @@ def apply_start_radio_patch(root):
         edit(path, "    private var loadJob: Job? = null\n",
              "    private var loadJob: Job? = null\n"
              "    private val startRadioRequestRevision = AtomicLong(0L)\n"
-             "    private val startRadioCommitRevision = AtomicLong(0L)\n")
+             "    private val startRadioCommitRevision = AtomicLong(0L)\n"
+             "    private var pendingSharedSongRequest: SelectedRadioRequest? = null\n"
+             "    private var sharedSongRestoreDeferred = false\n")
+        # Defer paused startup restore while an explicit shared link is pending.
+        edit(path,
+             "    private suspend fun restoreSavedQueue(playWhenReady: Boolean): Boolean =\n"
+             "        restoreQueueMutex.withLock {\n",
+             "    private suspend fun restoreSavedQueue(playWhenReady: Boolean): Boolean =\n"
+             "        restoreQueueMutex.withLock {\n"
+             "            if (!playWhenReady && deferRestoreForSharedSong()) return@withLock false\n")
+        source = file.read_text()
+        start = source.index("    private suspend fun restoreSavedQueue(")
+        end = source.index("    override fun shouldReleaseOnTaskRemoved()", start)
+        old_restore = source[start:end]
+        guard = ("            if (!playWhenReady && deferRestoreForSharedSong()) return@withLock false\n"
+                 "            if (!playWhenReady && player.mediaItemCount > 0) return@withLock true\n")
+        if "val restoredPlaylistName = dataStoreManager.playlistFromSaved.first()" in old_restore:
+            # Android's earlier Enhanced patch already reads the name and star
+            # snapshot. Keep the reads, but publish the stars only after the guard.
+            badge = "            EnhancedMediaBridge.recommendedTrackIds.value =\n"
+            assert old_restore.count(badge) == 1, path
+            new_restore = old_restore.replace(badge, "            val restoredRecommendedIds =\n")
+            before_queue = "            setQueueData(\n"
+            assert new_restore.count(before_queue) == 1, path
+            new_restore = new_restore.replace(before_queue,
+                "            val savedPlaylistName = restoredPlaylistName\n" + guard +
+                "            EnhancedMediaBridge.recommendedTrackIds.value = restoredRecommendedIds\n" +
+                before_queue)
+            new_restore = new_restore.replace("playlistName = restoredPlaylistName,", "playlistName = savedPlaylistName,")
+        else:
+            name = "playlistName = dataStoreManager.playlistFromSaved.first(),"
+            assert old_restore.count(name) == 1, path
+            new_restore = old_restore.replace(name, "playlistName = savedPlaylistName,").replace(
+                "            setQueueData(\n",
+                "            val savedPlaylistName = dataStoreManager.playlistFromSaved.first()\n" +
+                guard + "            setQueueData(\n", 1)
+        edit(path, old_restore, new_restore)
         source = file.read_text()
         start = source.index("    override fun toggleRadio() {")
         end = source.index("    override fun toggleLike()", start)

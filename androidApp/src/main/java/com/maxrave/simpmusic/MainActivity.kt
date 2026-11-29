@@ -110,13 +110,14 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         Logger.d("MainActivity", "onNewIntent: $intent")
-        viewModel.setIntent(
-            GenericIntent(
-                action = intent.action,
-                data = (intent.data ?: intent.getStringExtra(Intent.EXTRA_TEXT)?.toUri())?.toKmpUriOrNull(),
-                type = intent.type,
-            ),
-        )
+        if (viewModel.setIntent(
+                GenericIntent(
+                    action = intent.action,
+                    data = (intent.data ?: intent.getStringExtra(Intent.EXTRA_TEXT)?.toUri())?.toKmpUriOrNull(),
+                    type = intent.type,
+                ),
+            )
+        ) setIntent(Intent())
     }
 
     @ExperimentalFoundationApi
@@ -141,13 +142,14 @@ class MainActivity : AppCompatActivity() {
         Logger.d("MainActivity", "onCreate: ")
         val data = (intent?.data ?: intent?.getStringExtra(Intent.EXTRA_TEXT)?.toUri())?.toKmpUriOrNull()
         if (data != null) {
-            viewModel.setIntent(
-                GenericIntent(
-                    action = intent.action,
-                    data = data,
-                    type = intent.type,
-                ),
-            )
+            if (viewModel.setIntent(
+                    GenericIntent(
+                        action = intent.action,
+                        data = data,
+                        type = intent.type,
+                    ),
+                )
+            ) setIntent(Intent())
         }
         Logger.d("Italy", "Key: ${Locale.ITALY.toLanguageTag()}")
 

@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-11-29 (Australia/Brisbane).
 
-**Release checkpoint: Android build 102 (single Enhanced owner) — Lab accepted and user approved promotion; Stable publication and upgrade acceptance pending.** Stable 101 published (13dd81e0) and phone-tested; Bluetooth auto-resume worked but revealed duplicate queue refills and missing stars, addressed by build 102.
+**Release checkpoint: Android build 103 (external song links) — user approved promotion with manual-test limitations; Stable publication pending.** Stable 102 signed publication verified (bd4bcd2, CI 46207756796). Single-owner phone acceptance completed in Lab; separate Stable upgrade confirmation not reported.
 
 - [Download Stable APK](https://github.com/aenorbiko/SimpMusic/releases/download/enhanced-latest/SimpMusic-Enhanced-arm64.apk)
 - [Release history and technical notes](CHANGELOG.md)
@@ -64,13 +64,13 @@ Pause new features until this phase is completed and reviewed. On 2026-11-28 the
 ### 6a. Single Enhanced owner — Lab accepted; Stable 102 promotion approved
 - [x] Fix duplicate refills and recommendation stars after Bluetooth headless recovery and subsequent Activity recreation. Keep one process-wide SharedViewModel; add owner count to diagnostics, without changing recommendation policy.
 - [x] Signed Single Owner Lab build 101 r46203045345 (b3c6e253) passed automated regressions and phone acceptance on 2026-11-29. Bluetooth restore and first refill: owner #1 of 1, 7 pairs, 5 committed, 2 missing (radio B errors). Close/reopen UI while playing and refill: same owner #1 of 1, 7 additional pairs and 7 committed, 28 additional network requests (214 → 242), no new missing pairs. Process totals 14 pairs, 12 committed, 2 explained misses. No duplicate refill observed. User approved promotion.
-- [ ] Verify Stable 102 publication and phone upgrade. Existing corrupted queues may need a fresh Enhanced session; no automatic repair of old duplicate entries was implemented.
+- [x] Stable 102 signed publication verified (bd4bcd2, CI 46207756796). Separate Stable upgrade acceptance not explicitly reported. Existing corrupted queues may need a fresh Enhanced session; no automatic repair of old duplicate entries was implemented.
 
-### 7. External song links
-- [ ] Treat repeated identical links as separate events and consume intents correctly.
-- [ ] Reuse Start Radio's stale-response protection: newer playback actions must win over earlier requests.
-- External Links Lab build 101 r46199948700 (7243855) passed signed CI after fixing the interaction with the Android star bootstrap patch. Phone acceptance pending; integrate latest Stable 102 into `feature/external-song-links` before the next Lab test. Keep metadata fallback separate.
-- [ ] Investigate existing metadata methods as fallback for missing videoDetails; verify exact video ID, never substitute a different recording. Preserve working simpmusic.org/app/watch links and Android app separation. Test same-link retries, cold/warm starts, rapid A/B links, switching playlists and unavailable IDs.
+### 7. External song links — Lab accepted with limitations; Stable 103 promotion approved
+- [x] Treat repeated identical links as separate events and consume intents correctly.
+- [x] Implement Start Radio's stale-response protection for newer playback actions and coordinate cold-start queue restore.
+- Signed External Links Lab build 102 r46207822609 (b7e4112) passed CI on Stable 102 baseline. Phone checks accepted: ordinary link, identical link after playing another song, cold start, SimpMusic link, unavailable ID. Rapid A/B and switching playlists during an unresolved link were not manually verified: links opened almost immediately, even on mobile data. User explicitly approved promotion without additional delay testing on 2026-11-29. Do not represent the two cases as phone-tested.
+- [ ] Separate next task: investigate existing metadata methods as fallback for missing videoDetails; verify exact video ID, never substitute a different recording. Preserve working simpmusic.org/app/watch links and Android app separation. The unavailable-ID screenshot showed missing videoDetails; exact underlying cause not established. Full-playlist loading also failed once during the switching test; investigate separately if reproducible.
 
 ### 8. Playback errors
 - [ ] Distinguish connectivity, actual timeout, sign-in required, private/unavailable recording, metadata failure and unknown playback errors; do not invent causes. Keep technical details in App Log.
@@ -137,7 +137,8 @@ See [CHANGELOG.md](CHANGELOG.md) for precise build history and evidence.
 | 99 | Compact session storage; legacy migration and compact reopen accepted on phone; Stable publication verified |
 | 100 | Expired cache cleanup; two phone expiry tests accepted with temporary 10-minute TTL; Stable 60-minute TTL; publication verified |
 | 101 | Faster recommendation analysis and diagnostics; Stable published and phone-tested; duplicate refill regression addressed in 102 |
-| 102 | Single process-wide Enhanced owner; Bluetooth recovery and Activity reopen accepted in Lab; Stable publication pending |
+| 102 | Single process-wide Enhanced owner; Bluetooth recovery and Activity reopen accepted in Lab; Stable publication verified |
+| 103 | External song links and stale-response guards; Lab accepted with two manual race cases untested; Stable publication pending |
 
 Repeat One / manual Next — phone-verified 2026-11-28: the current song repeats normally; manually pressing Next advances to the next track and disables Repeat One. No fix required.
 
@@ -170,4 +171,4 @@ Branch cleanup is a separate maintenance task; check for unique commits and pres
 
 ## Next checkpoint
 
-Publish and verify Stable 102. Refresh the existing External Links branch from Stable 102, then phone-test repeated links and stale-response protection. Next: separate metadata fallback if needed, playback errors, progressive refill and final measurements. Leave cache unchanged unless a demonstrated regression requires it.
+Publish and verify Stable 103. Next independent investigation: missing videoDetails metadata fallback; then playback errors, progressive refill and final measurements. Leave cache unchanged unless a demonstrated regression requires it.

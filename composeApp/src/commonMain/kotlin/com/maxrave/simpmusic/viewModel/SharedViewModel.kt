@@ -50,6 +50,7 @@ import com.maxrave.domain.mediaservice.handler.PlaylistType
 import com.maxrave.domain.mediaservice.handler.QueueData
 import com.maxrave.domain.mediaservice.handler.replaceUpcomingKeepingCurrent
 import com.maxrave.domain.mediaservice.handler.RepeatState
+import com.maxrave.domain.mediaservice.handler.SelectedRadioRequest
 import com.maxrave.domain.mediaservice.handler.SimpleMediaState
 import com.maxrave.domain.mediaservice.handler.SleepTimerState
 import com.maxrave.domain.mediaservice.handler.addToQueueBlock
@@ -1387,8 +1388,19 @@ class SharedViewModel(
         checkAllDownloadingLocalPlaylists()
     }
 
-    fun setIntent(intent: GenericIntent?) {
+    // Shared songs are one-shot actions, not conflated navigation state.
+    fun setIntent(intent: GenericIntent?): Boolean {
+        val data = intent?.data
+        val videoId = data?.let {
+            externalSongVideoId(it.scheme, it.host, it.pathSegments, it.getQueryParameter("v"))
+        }
+        if (videoId != null) {
+            _intent.value = null
+            loadSharedMediaItem(videoId)
+            return true
+        }
         _intent.value = intent
+        return false
     }
 
     /**
@@ -1735,48 +1747,48 @@ class SharedViewModel(
         viewModelScope.launch { getAITranslationLyrics(videoId, lyrics) }
     }
 
-    fun loadSharedMediaItem(videoId: String) {
-        viewModelScope.launch {
-            val localSong = songRepository.getSongById(videoId).firstOrNull()
-            if (localSong != null) {
-                val track = localSong.toTrack()
-                mediaPlayerHandler.setQueueData(
-                    QueueData.Data(
-                        listTracks = arrayListOf(track),
-                        firstPlayedTrack = track,
-                        playlistId = "RDAMVM$videoId",
-                        playlistName = getString(Res.string.shared),
-                        playlistType = PlaylistType.RADIO,
-                        continuation = null,
-                    ),
-                )
-                loadMediaItemFromTrack(track, SONG_CLICK)
-            } else {
-                streamRepository.getFullMetadata(videoId).collectLatest { response ->
-                    val track = response.data
-                    when (response) {
-                        is Resource.Success if (track != null) -> {
-                            mediaPlayerHandler.setQueueData(
-                                QueueData.Data(
-                                    listTracks = arrayListOf(track),
-                                    firstPlayedTrack = track,
-                                    playlistId = "RDAMVM$videoId",
-                                    playlistName = getString(Res.string.shared),
-                                    playlistType = PlaylistType.RADIO,
-                                    continuation = null,
-                                ),
-                            )
-                            loadMediaItemFromTrack(track, SONG_CLICK)
-                        }
+    private var sharedSongLoadJob: Job? = null
 
-                        else -> {
-                            log("Load shared media item error: ${response.message}", LogLevel.WARN)
-                            makeToast("${getString(Res.string.error)}: ${response.message}")
-                        }
+    fun loadSharedMediaItem(videoId: String) {
+        val request = mediaPlayerHandler.captureSharedSongRequest()
+        sharedSongLoadJob?.cancel()
+        sharedSongLoadJob = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                val localSong = songRepository.getSongById(videoId).firstOrNull()
+                if (!mediaPlayerHandler.isSelectedRadioRequestCurrent(request)) return@launch
+                if (localSong != null) {
+                    playSharedSongIfCurrent(request, videoId, localSong.toTrack())
+                } else {
+                    val response = streamRepository.getFullMetadata(videoId).firstOrNull {
+                        it is Resource.Success || it is Resource.Error
+                    }
+                    if (!mediaPlayerHandler.isSelectedRadioRequestCurrent(request)) return@launch
+                    val track = response?.data
+                    if (response is Resource.Success && track != null) {
+                        playSharedSongIfCurrent(request, videoId, track)
+                    } else {
+                        log("Load shared media item error: ${response?.message}", LogLevel.WARN)
+                        makeToast("${getString(Res.string.error)}: ${response?.message.orEmpty()}")
                     }
                 }
+            } finally {
+                mediaPlayerHandler.finishSharedSongRequest(request)
             }
         }
+    }
+
+    private suspend fun playSharedSongIfCurrent(request: SelectedRadioRequest, videoId: String, track: Track) {
+        mediaPlayerHandler.applySharedSongIfCurrent(
+            request,
+            QueueData.Data(
+                listTracks = arrayListOf(track),
+                firstPlayedTrack = track,
+                playlistId = "RDAMVM$videoId",
+                playlistName = getString(Res.string.shared),
+                playlistType = PlaylistType.RADIO,
+                continuation = null,
+            ),
+        )
     }
 
     fun loadMediaItemFromTrack(
