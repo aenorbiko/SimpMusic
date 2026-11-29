@@ -1,0 +1,33 @@
+name: SimpMusic Single Owner Lab ARM64 APK
+on:
+  push:
+    branches: [fix/enhanced-single-owner]
+  workflow_dispatch:
+    inputs:
+      clean_build:
+        description: Build without restored Gradle caches
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: enhanced-single-owner-latest-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-debug:
+    uses: ./.github/workflows/enhanced-lab-build.yml
+    with:
+      channel: Single Owner Lab
+      lab_property: simpmusicSharedLabExperimental
+      expected_package: com.maxrave.simpmusic.dev.startradio
+      release_tag: enhanced-single-owner-latest
+      asset_name: SimpMusic-Single-Owner-arm64.apk
+      expected_branch: fix/enhanced-single-owner
+      clean_build: ${{ inputs.clean_build == true }}
+      publish: true
+      shared_update: true
+      whats_new: |
+        - Keep one Enhanced queue owner across Bluetooth and app launches.
+        - Prevent duplicate refills and disappearing recommendation stars.
+    secrets:
+      signing_bundle: ${{ secrets.SIMP_SIGNING_BUNDLE }}

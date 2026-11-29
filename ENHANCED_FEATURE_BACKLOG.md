@@ -1,8 +1,8 @@
 # SimpMusic Enhanced — current feature backlog
 
-Last reviewed: 2026-11-28 (Australia/Brisbane).
+Last reviewed: 2026-11-29 (Australia/Brisbane).
 
-**Release checkpoint: Android build 101 (analysis reuse) — user approved promotion; publication and Stable phone acceptance pending.** Stable 100 signed publication verified (CI 46134249478, commit b36ed458).
+**Release checkpoint: Android build 102 (single Enhanced owner) — Lab accepted and user approved promotion; Stable publication and upgrade acceptance pending.** Stable 101 published (13dd81e0) and phone-tested; Bluetooth auto-resume worked but revealed duplicate queue refills and missing stars, addressed by build 102.
 
 - [Download Stable APK](https://github.com/aenorbiko/SimpMusic/releases/download/enhanced-latest/SimpMusic-Enhanced-arm64.apk)
 - [Release history and technical notes](CHANGELOG.md)
@@ -61,9 +61,15 @@ Pause new features until this phase is completed and reviewed. On 2026-11-28 the
 
 **Phone acceptance — 2026-11-28, Analysis Reuse Lab build 100 r46134282761 (0083e8cd).** Two blocks, 14/14 selected and committed, no missing pairs or unrecorded events, 44 network requests and six gross avoided requests. Average/max selection wall time 15/28 ms; detailed diagnostics 25/45 ms (previous 43/58 and 153/192 ms). Detailed reports: four exact A+B, one shared artist, nine B-only; exclusions, first/second-page overlaps, cached pages and diagnostic ranks intact. Title+artist matching covered by automated tests but not observed in this phone sample. Different inputs and cache/page counts limit comparison; no isolated CPU, battery or network latency claims.
 
+### 6a. Single Enhanced owner — Lab accepted; Stable 102 promotion approved
+- [x] Fix duplicate refills and recommendation stars after Bluetooth headless recovery and subsequent Activity recreation. Keep one process-wide SharedViewModel; add owner count to diagnostics, without changing recommendation policy.
+- [x] Signed Single Owner Lab build 101 r46203045345 (b3c6e253) passed automated regressions and phone acceptance on 2026-11-29. Bluetooth restore and first refill: owner #1 of 1, 7 pairs, 5 committed, 2 missing (radio B errors). Close/reopen UI while playing and refill: same owner #1 of 1, 7 additional pairs and 7 committed, 28 additional network requests (214 → 242), no new missing pairs. Process totals 14 pairs, 12 committed, 2 explained misses. No duplicate refill observed. User approved promotion.
+- [ ] Verify Stable 102 publication and phone upgrade. Existing corrupted queues may need a fresh Enhanced session; no automatic repair of old duplicate entries was implemented.
+
 ### 7. External song links
 - [ ] Treat repeated identical links as separate events and consume intents correctly.
 - [ ] Reuse Start Radio's stale-response protection: newer playback actions must win over earlier requests.
+- External Links Lab build 101 r46199948700 (7243855) passed signed CI after fixing the interaction with the Android star bootstrap patch. Phone acceptance pending; integrate latest Stable 102 into `feature/external-song-links` before the next Lab test. Keep metadata fallback separate.
 - [ ] Investigate existing metadata methods as fallback for missing videoDetails; verify exact video ID, never substitute a different recording. Preserve working simpmusic.org/app/watch links and Android app separation. Test same-link retries, cold/warm starts, rapid A/B links, switching playlists and unavailable IDs.
 
 ### 8. Playback errors
@@ -130,7 +136,8 @@ See [CHANGELOG.md](CHANGELOG.md) for precise build history and evidence.
 | 98 | Batched statistics and persistent pair counts; Lab phone acceptance; Stable publication verified |
 | 99 | Compact session storage; legacy migration and compact reopen accepted on phone; Stable publication verified |
 | 100 | Expired cache cleanup; two phone expiry tests accepted with temporary 10-minute TTL; Stable 60-minute TTL; publication verified |
-| 101 | Faster recommendation analysis and diagnostics; 14 phone recommendations and detailed reports accepted; publication pending |
+| 101 | Faster recommendation analysis and diagnostics; Stable published and phone-tested; duplicate refill regression addressed in 102 |
+| 102 | Single process-wide Enhanced owner; Bluetooth recovery and Activity reopen accepted in Lab; Stable publication pending |
 
 Repeat One / manual Next — phone-verified 2026-11-28: the current song repeats normally; manually pressing Next advances to the next track and disables Repeat One. No fix required.
 
@@ -163,4 +170,4 @@ Branch cleanup is a separate maintenance task; check for unique commits and pres
 
 ## Next checkpoint
 
-Publish and verify Stable 101. Next independent Lab: repeated external song links and stale-response protection, then separate metadata fallback if needed, playback errors, progressive refill and final measurements. Leave cache unchanged unless a demonstrated regression requires it.
+Publish and verify Stable 102. Refresh the existing External Links branch from Stable 102, then phone-test repeated links and stale-response protection. Next: separate metadata fallback if needed, playback errors, progressive refill and final measurements. Leave cache unchanged unless a demonstrated regression requires it.
