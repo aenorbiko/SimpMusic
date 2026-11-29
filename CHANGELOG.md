@@ -23,6 +23,17 @@ The recommendation engine is a practical approximation based on YouTube Music's 
 
 ## Stable releases
 
+### Android build 102 — Single Enhanced owner (2026-11-29)
+
+**What's new**
+
+- Fix duplicate Enhanced recommendations and missing stars after Bluetooth recovery or reopening the app.
+
+**Technical details**
+
+- Keep the existing application-wide Koin ViewModel module registered for the process lifetime; Activity creation and destruction no longer recreate the Enhanced owner. Add process-local owner count to diagnostics; recommendation rules and cache unchanged.
+- Signed Single Owner Lab r46203045345 (b3c6e253) passed automated regressions. Phone acceptance: Bluetooth cold recovery preserved Enhanced and stars; first refill processed 7 pairs, committed 5 recommendations, 2 missing due to radio B failure. After closing/reopening the UI with playback continuing, another 7 pairs and 7 recommendations were committed, with no new missing pairs and exactly 28 additional radio page requests. Owner count stayed 1; cumulative process totals 14 decided, 12 committed, 2 missing. User approved Stable promotion on 2026-11-29. Stable publication and upgrade acceptance remain to be verified.
+
 ### Android build 101 — Faster Enhanced analysis (2026-11-28)
 
 **What's new**

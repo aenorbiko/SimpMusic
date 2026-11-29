@@ -7,6 +7,7 @@ Keeps the normal Media3 saved-queue recovery and a *single* Enhanced owner.
 from pathlib import Path
 
 app = Path("androidApp/src/main/java/com/maxrave/simpmusic/SimpMusicApplication.kt").read_text()
+activity = Path("androidApp/src/main/java/com/maxrave/simpmusic/MainActivity.kt").read_text()
 bridge = Path("core/domain/src/commonMain/kotlin/com/maxrave/domain/data/player/EnhancedMediaBridge.kt").read_text()
 service = Path("core/media/media3/src/main/java/com/maxrave/media3/service/SimpleMediaService.kt").read_text()
 handler = Path("core/data/src/androidMain/kotlin/com/maxrave/data/mediaservice/MediaServiceHandlerImpl.kt").read_text()
@@ -14,6 +15,12 @@ vm = Path("composeApp/src/commonMain/kotlin/com/maxrave/simpmusic/viewModel/Shar
 di = Path("composeApp/src/commonMain/kotlin/com/maxrave/simpmusic/di/ViewModelModule.kt").read_text()
 
 assert "single {\n            SharedViewModel(" in di, "SharedViewModel must remain a Koin singleton"
+assert app.count("loadKoinModules(viewModelModule)") == 1, "register ViewModel definitions once per process"
+assert "viewModelModule" not in activity, "Activity must never unload or reload the headless owner's module"
+assert "val viewModel: SharedViewModel by inject()" in activity
+assert "App(viewModel)" in activity, "UI must use the same injected owner"
+assert "enhancedOwnersCreated.incrementAndGet()" in vm
+assert "created in this process:" in vm, "report owner multiplicity for phone acceptance"
 assert "var onMediaServiceCreated: (() -> Unit)? = null" in bridge
 assert "EnhancedMediaBridge.onMediaServiceCreated = {" in app
 assert "get<SharedViewModel>()" in app
