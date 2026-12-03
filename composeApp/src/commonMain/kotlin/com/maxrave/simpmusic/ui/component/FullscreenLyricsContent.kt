@@ -183,7 +183,8 @@ fun FullscreenLyricsContent(
     val timelineState by sharedViewModel.timeline.collectAsStateWithLifecycle()
     // Same correction LyricsView applies to the sheet itself, so the line the share picker opens on
     // is the line the listener is actually hearing.
-    val fullscreenLyricsOffsetMs by sharedViewModel.getLyricsOffsetMs().collectAsStateWithLifecycle(0)
+    val globalLyricsOffsetMs by sharedViewModel.getLyricsOffsetMs().collectAsStateWithLifecycle(0)
+    val fullscreenLyricsOffsetMs = rememberLyricsOutputOffsetProfile(globalLyricsOffsetMs, {}, sharedViewModel).offsetMs
     val controllerState by sharedViewModel.controllerState.collectAsStateWithLifecycle()
 
     val coroutineScope = rememberCoroutineScope()
@@ -1121,7 +1122,9 @@ private fun FullscreenLyricsList(
     color: Color,
     backdrop: PlatformBackdrop,
 ) {
-    val lyricsOffsetMs by sharedViewModel.getLyricsOffsetMs().collectAsStateWithLifecycle(0)
+    val globalLyricsOffsetMs by sharedViewModel.getLyricsOffsetMs().collectAsStateWithLifecycle(0)
+    val lyricsOutput = rememberLyricsOutputOffsetProfile(globalLyricsOffsetMs, sharedViewModel::setLyricsOffsetMs, sharedViewModel)
+    val lyricsOffsetMs = lyricsOutput.offsetMs
     Box(modifier = Modifier.fillMaxSize()) {
         Crossfade(
             targetState = lyricsData != null,
@@ -1172,7 +1175,7 @@ private fun FullscreenLyricsList(
         if (lyricsData.hasTiming()) {
             LyricsOffsetFloatingControl(
                 offsetMs = lyricsOffsetMs,
-                onOffsetChange = { sharedViewModel.setLyricsOffsetMs(it) },
+                onOffsetChange = lyricsOutput.updateOffset,
                 backdrop = backdrop,
                 modifier =
                     Modifier

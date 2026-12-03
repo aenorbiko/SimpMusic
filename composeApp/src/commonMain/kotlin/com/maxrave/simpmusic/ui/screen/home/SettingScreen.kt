@@ -139,6 +139,7 @@ import com.maxrave.simpmusic.ui.component.LoadingDialog
 import com.maxrave.simpmusic.ui.component.RippleIconButton
 import com.maxrave.simpmusic.ui.component.SettingGroup
 import com.maxrave.simpmusic.ui.component.SettingItem
+import com.maxrave.simpmusic.ui.component.rememberLyricsOutputOffsetProfile
 import com.maxrave.simpmusic.ui.icon.ArrowBackIosNew
 import com.maxrave.simpmusic.ui.icon.Close
 import com.maxrave.simpmusic.ui.icon.Error
@@ -348,6 +349,10 @@ import simpmusic.composeapp.generated.resources.lrclib
 import simpmusic.composeapp.generated.resources.lyrics
 import simpmusic.composeapp.generated.resources.lyrics_style
 import simpmusic.composeapp.generated.resources.lyrics_offset
+import simpmusic.composeapp.generated.resources.lyrics_offset_default
+import simpmusic.composeapp.generated.resources.lyrics_offset_bluetooth
+import simpmusic.composeapp.generated.resources.lyrics_offset_bluetooth_inherited
+import simpmusic.composeapp.generated.resources.lyrics_offset_use_default
 import simpmusic.composeapp.generated.resources.lyrics_offset_invalid
 import simpmusic.composeapp.generated.resources.lyrics_offset_message
 import simpmusic.composeapp.generated.resources.lyrics_offset_value
@@ -608,6 +613,7 @@ fun SettingScreen(
     val killServiceOnExit by remember { viewModel.killServiceOnExit.map { it == TRUE } }.collectAsStateWithLifecycle(initialValue = true)
     val mainLyricsProvider by viewModel.mainLyricsProvider.collectAsStateWithLifecycle()
     val lyricsOffsetMs by viewModel.lyricsOffsetMs.collectAsStateWithLifecycle()
+    val lyricsOutput = rememberLyricsOutputOffsetProfile(lyricsOffsetMs, viewModel::setLyricsOffsetMs, sharedViewModel)
     val youtubeSubtitleLanguage by viewModel.youtubeSubtitleLanguage.collectAsStateWithLifecycle()
     val preferredAudioLanguage by viewModel.preferredAudioLanguage.collectAsStateWithLifecycle()
     val spotifyLoggedIn by viewModel.spotifyLogIn.collectAsStateWithLifecycle()
@@ -1841,7 +1847,7 @@ fun SettingScreen(
                 )
 
                 SettingItem(
-                    title = stringResource(Res.string.lyrics_offset),
+                    title = stringResource(if (lyricsOutput.deviceName != null) Res.string.lyrics_offset_default else Res.string.lyrics_offset),
                     subtitle =
                         stringResource(
                             Res.string.lyrics_offset_value,
@@ -1879,6 +1885,47 @@ fun SettingScreen(
                         )
                     },
                 )
+
+                lyricsOutput.deviceName?.let { deviceName ->
+                    val deviceOffset = stringResource(
+                        Res.string.lyrics_offset_value,
+                        if (lyricsOutput.offsetMs > 0) "+${lyricsOutput.offsetMs}" else lyricsOutput.offsetMs.toString(),
+                    )
+                    SettingItem(
+                        title = stringResource(Res.string.lyrics_offset_bluetooth),
+                        subtitle = deviceName + " · " + if (lyricsOutput.hasOverride) deviceOffset
+                            else stringResource(Res.string.lyrics_offset_bluetooth_inherited, deviceOffset),
+                        onClick = {
+                            // Capture the device shown when the dialog is opened; a
+                            // later route switch cannot write into another profile.
+                            viewModel.setAlertData(
+                                SettingAlertState(
+                                    title = deviceName,
+                                    message = runBlocking { getString(Res.string.lyrics_offset_message) },
+                                    textField = SettingAlertState.TextFieldData(
+                                        label = runBlocking { getString(Res.string.lyrics_offset) },
+                                        value = lyricsOutput.offsetMs.toString(),
+                                        verifyCodeBlock = {
+                                            (it.trim().toIntOrNull() != null) to
+                                                runBlocking { getString(Res.string.lyrics_offset_invalid) }
+                                        },
+                                    ),
+                                    confirm = runBlocking { getString(Res.string.change) } to { state ->
+                                        state.textField?.value?.trim()?.toIntOrNull()?.let(lyricsOutput.updateOffset)
+                                    },
+                                    dismiss = runBlocking { getString(Res.string.cancel) },
+                                ),
+                            )
+                        },
+                    )
+                    if (lyricsOutput.hasOverride) {
+                        SettingItem(
+                            title = stringResource(Res.string.lyrics_offset_use_default),
+                            subtitle = deviceName,
+                            onClick = lyricsOutput.resetToDefault,
+                        )
+                    }
+                }
 
                 SettingItem(
                     title = stringResource(Res.string.translation_language),

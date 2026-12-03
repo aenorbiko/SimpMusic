@@ -183,7 +183,8 @@ runs:
           --tests "com.maxrave.simpmusic.viewModel.EnhancedBatchGateTest" \
           --tests "com.maxrave.simpmusic.viewModel.EnhancedQueueSessionTest" \
           --tests "com.maxrave.simpmusic.utils.EnhancedForkUpdateTest" \
-          --tests "com.maxrave.simpmusic.utils.EnhancedAboutDetailsTest"
+          --tests "com.maxrave.simpmusic.utils.EnhancedAboutDetailsTest" \
+          --tests "com.maxrave.simpmusic.viewModel.LyricsOutputOffsetProfilesTest"
     # Pinned upstream core contains an unrelated source-incompatible legacy test.
     # Only exclude it in this temporary runner checkout, as in the tested Lab workflow.
     - name: Test Bluetooth recommendation badge restoration (isolated core tests)

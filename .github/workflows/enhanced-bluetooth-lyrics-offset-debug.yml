@@ -1,0 +1,33 @@
+name: SimpMusic Bluetooth Lyrics Lab ARM64 APK
+on:
+  push:
+    branches: [feature/bluetooth-lyrics-offset]
+  workflow_dispatch:
+    inputs:
+      clean_build:
+        description: Build without restored Gradle caches
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: enhanced-bluetooth-lyrics-offset-latest-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-debug:
+    uses: ./.github/workflows/enhanced-lab-build.yml
+    with:
+      channel: Bluetooth Lyrics Lab
+      lab_property: simpmusicSharedLabExperimental
+      expected_package: com.maxrave.simpmusic.dev.startradio
+      release_tag: enhanced-bluetooth-lyrics-offset-latest
+      asset_name: SimpMusic-Bluetooth-Lyrics-arm64.apk
+      expected_branch: feature/bluetooth-lyrics-offset
+      clean_build: ${{ inputs.clean_build == true }}
+      publish: true
+      shared_update: true
+      whats_new: |
+        - Automatically remember lyrics timing for each Bluetooth audio device.
+        - Keep a default timing offset and reset individual devices to it.
+    secrets:
+      signing_bundle: ${{ secrets.SIMP_SIGNING_BUNDLE }}

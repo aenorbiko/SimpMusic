@@ -2934,6 +2934,34 @@ class SharedViewModel(
 
     fun getLyricsStyle() = dataStoreManager.lyricsStyle
 
+    // One shared observer for every lyric layout. The original setting remains the default.
+    val bluetoothLyricsOffsets: StateFlow<Map<String, Int>> = dataStoreManager
+        .getString(LYRICS_OUTPUT_OFFSETS_KEY)
+        .distinctUntilChanged()
+        .map(LyricsOutputOffsetProfiles::decode)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    private val bluetoothLyricsOffsetWriteMutex = Mutex()
+
+    internal fun setBluetoothLyricsOffset(deviceKey: String, offsetMs: Int?) {
+        viewModelScope.launch {
+            try {
+                bluetoothLyricsOffsetWriteMutex.withLock {
+                    // Read after taking the lock, not from an asynchronously updated UI snapshot.
+                    val previous = LyricsOutputOffsetProfiles.decode(dataStoreManager.getString(LYRICS_OUTPUT_OFFSETS_KEY).first())
+                    val next = LyricsOutputOffsetProfiles.update(previous, deviceKey, offsetMs)
+                    if (next != previous) {
+                        dataStoreManager.putString(LYRICS_OUTPUT_OFFSETS_KEY, LyricsOutputOffsetProfiles.encode(next))
+                    }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.w("LyricsOffset", "Could not save Bluetooth lyrics offset: ${e.message}")
+            }
+        }
+    }
+
     fun getLyricsOffsetMs() = dataStoreManager.lyricsOffsetMs
 
     fun setLyricsOffsetMs(offsetMs: Int) {
