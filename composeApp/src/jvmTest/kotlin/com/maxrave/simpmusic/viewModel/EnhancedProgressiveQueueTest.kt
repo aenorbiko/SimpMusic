@@ -289,7 +289,12 @@ class EnhancedProgressiveQueueTest {
         assertTrue(emitted.isEmpty())
         releaseExtras.complete(Unit)
         withTimeout(2_000) { worker.await() }
-        assertEquals(seeds.chunked(2).map { it + "Only-${it[1]}" }, emitted)
+        // Each pair has two eligible B candidates after its continuation.
+        // Keep the concurrency/order assertion independent of the uniform draw.
+        assertEquals(seeds.chunked(2), emitted.map { it.take(2) })
+        assertTrue(emitted.all { group ->
+            group.size == 3 && group[2] in listOf("Only-${group[1]}", "Extra-${group[1]}")
+        })
         assertTrue(maxActive <= 8)
     }
 
