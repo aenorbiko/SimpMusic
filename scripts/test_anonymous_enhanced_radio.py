@@ -24,5 +24,5 @@ assert "anonymous = true," in enhanced, "Only Enhanced song-radio must explicitl
 assert 'playlistId = "RDAMVM${song.videoId}"' in enhanced
 assert "RADIO_CANDIDATE_LIMIT" not in planner
 assert 'isAnonymousRadioExperiment -> ".dev.anonymousradio"' in gradle
-assert "best?.track ?: b.firstOrNull()" in planner, "Keep the user's B-radio fallback"
+assert "val candidates = if (useB) pair.b else pair.a" in planner, "Prefer eligible B, otherwise A"
 print("PASS: no signed-in cookie, account header or account visitorData in Enhanced radio; other requests remain signed in.")

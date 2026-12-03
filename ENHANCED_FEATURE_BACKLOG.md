@@ -1,8 +1,8 @@
 # SimpMusic Enhanced — current feature backlog
 
-Last reviewed: 2026-11-29 (Australia/Brisbane).
+Last reviewed: 2026-12-03 (Australia/Brisbane).
 
-**Release checkpoint: Android build 103 (external song links) — user approved promotion with manual-test limitations; Stable publication pending.** Stable 102 signed publication verified (bd4bcd2, CI 46207756796). Single-owner phone acceptance completed in Lab; separate Stable upgrade confirmation not reported.
+**Release checkpoint: Android build 103 (external song links) — user approved promotion with manual-test limitations; signed Stable publication verified (57e0b1bf, CI 46227339297).** Stable 102 signed publication verified (bd4bcd2, CI 46207756796). Single-owner phone acceptance completed in Lab; separate Stable upgrade confirmation not reported.
 
 - [Download Stable APK](https://github.com/aenorbiko/SimpMusic/releases/download/enhanced-latest/SimpMusic-Enhanced-arm64.apk)
 - [Release history and technical notes](CHANGELOG.md)
@@ -83,6 +83,13 @@ Pause new features until this phase is completed and reviewed. On 2026-11-28 the
 ### 10. Final measurements
 - [ ] Compare against Stable 96 baseline under equivalent workloads, report actual effects and outstanding limitations. Review before resuming new features.
 
+## Agreed recommendation improvements — next Lab
+
+- [ ] Radio fallback: prefer eligible B if no A+B match, use eligible A if B failed, was empty or has no eligible tracks; if neither is eligible, omit the recommendation and report both reasons.
+- [ ] Random Top 4: uniformly choose one of up to four eligible tracks (25% each when four are available) in the shared A-only/B-only fallback; preserve exact video ID, title+artist and shared-artist A+B priorities and ranking.
+- [ ] Persist A-only/B-only counts, fallback reasons, pool size and chosen rank through the existing batched pair event. No new timers, settings, radio requests or cache changes.
+- Combined branch: `feature/enhanced-radio-fallback`. Automated regression and phone acceptance required before Stable promotion.
+
 ## Deferred features (retain existing scope)
 
 ### Bluetooth device-specific Lyrics Offset
@@ -138,7 +145,7 @@ See [CHANGELOG.md](CHANGELOG.md) for precise build history and evidence.
 | 100 | Expired cache cleanup; two phone expiry tests accepted with temporary 10-minute TTL; Stable 60-minute TTL; publication verified |
 | 101 | Faster recommendation analysis and diagnostics; Stable published and phone-tested; duplicate refill regression addressed in 102 |
 | 102 | Single process-wide Enhanced owner; Bluetooth recovery and Activity reopen accepted in Lab; Stable publication verified |
-| 103 | External song links and stale-response guards; Lab accepted with two manual race cases untested; Stable publication pending |
+| 103 | External song links and stale-response guards; Lab accepted with two manual race cases untested; Stable publication verified |
 
 Repeat One / manual Next — phone-verified 2026-11-28: the current song repeats normally; manually pressing Next advances to the next track and disables Repeat One. No fix required.
 
@@ -171,4 +178,4 @@ Branch cleanup is a separate maintenance task; check for unique commits and pres
 
 ## Next checkpoint
 
-Publish and verify Stable 103. Next independent investigation: missing videoDetails metadata fallback; then playback errors, progressive refill and final measurements. Leave cache unchanged unless a demonstrated regression requires it.
+Stable 103 publication verified. User-approved order: Radio fallback + Random Top 4, then playback errors, progressive refill, missing videoDetails metadata fallback, and final measurements. Leave cache unchanged unless a demonstrated regression requires it.

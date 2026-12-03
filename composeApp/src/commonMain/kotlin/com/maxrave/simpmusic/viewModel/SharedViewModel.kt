@@ -309,9 +309,9 @@ class SharedViewModel(
         viewModelScope.launch { enhancedRadioStatistics.recordFullTrack(diagnostic, completedAt) }
     }
 
-    private fun recordEnhancedPair(missingReason: String?) {
+    private fun recordEnhancedPair(missingReason: String?, fallback: EnhancedFallbackEvent?) {
         val completedAt = Clock.System.now().toEpochMilliseconds()
-        viewModelScope.launch { enhancedRadioStatistics.recordPair(missingReason, completedAt) }
+        viewModelScope.launch { enhancedRadioStatistics.recordPair(missingReason, completedAt, fallback) }
     }
 
     // Independent of a cancelled queue job, just like completed request events.

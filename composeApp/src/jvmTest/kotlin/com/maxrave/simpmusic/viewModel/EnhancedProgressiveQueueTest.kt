@@ -119,7 +119,7 @@ class EnhancedProgressiveQueueTest {
     }
 
     @Test
-    fun emptySecondRadioEmitsNextPairWithoutWaitingForOtherRadios() = runBlocking {
+    fun emptySecondRadioUsesFirstAndEmitsWithoutWaitingForOtherPairs() = runBlocking {
         val laterRadioGate = CompletableDeferred<Unit>()
         val firstEmitted = CompletableDeferred<Unit>()
         val emitted = mutableListOf<List<String>>()
@@ -144,12 +144,12 @@ class EnhancedProgressiveQueueTest {
             }
         }
         withTimeout(2_000) { firstEmitted.await() }
-        assertEquals(listOf("A", "B"), emitted.first())
+        assertEquals(listOf("A", "B", "OnlyFromA"), emitted.first())
         assertFalse(worker.isCompleted)
         laterRadioGate.complete(Unit)
         withTimeout(2_000) { worker.await() }
         assertEquals(
-            listOf(listOf("A", "B"), listOf("C", "D", "LaterCandidate")),
+            listOf(listOf("A", "B", "OnlyFromA"), listOf("C", "D", "LaterCandidate")),
             emitted,
         )
     }
@@ -248,7 +248,8 @@ class EnhancedProgressiveQueueTest {
                 else EnhancedRadioPage((51..100).map { "$seed-$it" } + "TooFar")
             },
         ) { pair, recommendation -> emitted.add(pair + listOfNotNull(recommendation)) }
-        assertEquals(listOf(listOf("A", "B", "B-1")), emitted)
+        assertEquals(listOf("A", "B"), emitted.single().take(2))
+        assertTrue(emitted.single().last() in (1..4).map { "B-$it" })
     }
 
     @Test
@@ -411,4 +412,42 @@ class EnhancedProgressiveQueueTest {
         assertEquals(listOf(null, "old", "new"), calls)
     }
 
+
+    @Test
+    fun failedRadioBUsesAAfterExistingPagingWithoutExtraRequests() = runBlocking {
+        val calls = mutableListOf<Pair<String, String?>>()
+        val events = mutableListOf<EnhancedFallbackEvent?>()
+        val emitted = mutableListOf<List<String>>()
+        emitPagedEnhancedPairs(
+            seeds = listOf("A", "B"), excludedIds = setOf("A", "B", "Owned"), id = { it },
+            fetchPage = { seed, token ->
+                calls.add(seed to token)
+                if (seed == "B") EnhancedRadioPage(emptyList(), status = "Error or no response")
+                else if (token == null) EnhancedRadioPage(listOf("Owned", "R1", "R2"), "A2")
+                else EnhancedRadioPage(listOf("R3", "R4", "R5"))
+            },
+            chooseFinal = { a, b, used, id -> EnhancedShufflePlanner.analyzePair(a, b, used, { 3 }, id) },
+            onDecision = { _, decision, timing -> events.add(enhancedFallbackEvent(decision, timing)) },
+        ) { pair, recommendation -> emitted.add(pair + listOfNotNull(recommendation)) }
+        assertEquals(listOf(listOf("A", "B", "R4")), emitted)
+        assertEquals(setOf("A" to null, "B" to null, "A" to "A2"), calls.toSet())
+        assertEquals(3, calls.size)
+        assertEquals(EnhancedFallbackEvent("A", "Radio B failed or no response", 5, 4, 4), events.single())
+    }
+
+    @Test
+    fun fallbackReasonsDistinguishFailureEmptyExclusionsAndNoMatch() = runBlocking {
+        val a = listOf("A1")
+        val b = listOf("B1")
+        fun event(first: EnhancedRadioPage<String>, second: EnhancedRadioPage<String>, used: Set<String> = emptySet()): EnhancedFallbackEvent? {
+            val decision = EnhancedShufflePlanner.analyzePair(first.tracks, second.tracks, used) { it }
+            return enhancedFallbackEvent(decision, EnhancedPairTiming(first, second, null, null, 0, 0, 0, 0))
+        }
+        assertEquals("Radio A failed or no response", event(EnhancedRadioPage(emptyList(), status = "Request failed"), EnhancedRadioPage(b))?.reason)
+        assertEquals("Radio A empty", event(EnhancedRadioPage(emptyList()), EnhancedRadioPage(b))?.reason)
+        assertEquals("No eligible B candidates", event(EnhancedRadioPage(a), EnhancedRadioPage(b), setOf("B1"))?.reason)
+        assertEquals("No A+B match", event(EnhancedRadioPage(a), EnhancedRadioPage(b))?.reason)
+        assertEquals(null, event(EnhancedRadioPage(a), EnhancedRadioPage(a)))
+        assertEquals(null, event(EnhancedRadioPage(emptyList()), EnhancedRadioPage(emptyList())))
+    }
 }

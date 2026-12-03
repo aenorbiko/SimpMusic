@@ -110,6 +110,7 @@ data class EnhancedRadioDiagnostic(
     val beforeExclusionsDetails: List<String> = emptyList(),
     val selectionEvidence: String? = null,
     val fullTrackDetails: String? = null,
+    val fallbackDetails: String? = null,
 ) {
     fun asText(): String = buildString {
         appendLine("Enhanced recommendation")
@@ -129,6 +130,7 @@ data class EnhancedRadioDiagnostic(
         appendLine("Source: $source")
         appendLine("Selected: $selectedSong")
         selectionEvidence?.let { appendLine("Selection evidence: $it") }
+        fallbackDetails?.let { appendLine(it) }
         fullTrackDetails?.let { appendLine(it) }
         appendLine("Eligible rank A: ${selectedRankA ?: "—"} / B: ${selectedRankB ?: "—"}")
         appendLine("Common songs (eligible ranks):")
@@ -152,6 +154,7 @@ internal fun enhancedRadioDiagnostic(
     pair: List<Track>,
     decision: EnhancedShufflePlanner.RadioSelection<Track>,
     timing: EnhancedPairTiming<Track>,
+    fallback: EnhancedFallbackEvent? = enhancedFallbackEvent(decision, timing),
 ): EnhancedRadioDiagnostic? {
     val selected = decision.recommendation ?: return null
     if (pair.size != 2) return null
@@ -172,6 +175,7 @@ internal fun enhancedRadioDiagnostic(
         source = decision.source,
         selectionEvidence = decision.metadataEvidence,
         fullTrackDetails = timing.fullTrack?.asText(),
+        fallbackDetails = fallback?.asText(),
         receivedA = decision.receivedA,
         receivedB = decision.receivedB,
         eligibleA = decision.eligibleA,
@@ -218,7 +222,7 @@ internal suspend fun buildEnhancedBatch(
     onFullTrackCompleted: (FullTrackDiagnostic) -> Unit = {},
     radioCache: EnhancedRadioCache<Track>? = null,
     performance: EnhancedPerformanceDiagnostics? = null,
-    onPairDecided: (String?) -> Unit = {},
+    onPairDecided: (String?, EnhancedFallbackEvent?) -> Unit = { _, _ -> },
 ): EnhancedBatch {
     val result = mutableListOf<Track>()
     val recommendations = mutableSetOf<String>()

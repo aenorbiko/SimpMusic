@@ -15,7 +15,9 @@ gradle = Path("androidApp/build.gradle.kts").read_text()
 
 assert "RADIO_CANDIDATE_LIMIT" not in planner
 assert ".filter { id(it) !in usedIds }.distinctBy(id)" in planner, "Exclude original and used tracks before selection"
-assert "best?.track ?: b.firstOrNull()" in planner
+assert "val candidates = if (useB) pair.b else pair.a" in planner
+assert "val size = minOf(4, candidates.size)" in planner
+assert "Random.nextInt(it)" in planner
 assert "fun <T> selectForAllPairs(" in planner
 assert "analyzePair(" in progressive
 assert "val neighbours =" not in progressive, "Do not borrow other pairs' radio for progressive loading"
@@ -32,13 +34,15 @@ assert "EnhancedRadioMetadataDiagnostics.compare(" in prefetch
 assert "EnhancedRadioMetadataDiagnostics" not in progressive, "Keep diagnostic code out of the radio scheduler"
 assert "val decision = chooseFinal(allA, allB, used, id)" in progressive
 assert "analyzePairWithMetadata(a, b, used, id, ::enhancedRadioMetadata)" in progressive
-assert "if (exact.matches.isNotEmpty() || exact.recommendation == null) return exact" in planner
+assert "if (exact.matches.isNotEmpty()) return exact" in planner
+assert "if (a.isEmpty() || b.isEmpty()) return chooseSingleRadio(pair, pickIndex)" in planner
+assert progressive.count("EnhancedShufflePlanner.analyzeExactPair(") == 4
 assert "eligibleRadioA = allA.filter { id(it) !in used }.distinctBy(id)" in progressive
 assert "body = enhancedUserNotes(forkRelease.notes)," in shared, "Fork update dialog should show clean release body"
 assert "body = forkRelease.notes +" not in shared, "No literal escaped newline or duplicate changelog link"
 assert 'isRelevanceV2Experiment -> ".dev.relevance2"' in gradle
 assert "isRelevanceV2Experiment" in gradle
-print("PASS: full eligible returned radio lists with B-only fallback in both loading paths and clean update text")
+print("PASS: full eligible returned radio lists with shared A/B top-four fallback in both loading paths and clean update text")
 
 assert shared.count("onRadioPageCompleted = ::recordEnhancedRadioPage") == 2
 assert "onRadioPageCompleted(track.videoId, token != null," in progressive

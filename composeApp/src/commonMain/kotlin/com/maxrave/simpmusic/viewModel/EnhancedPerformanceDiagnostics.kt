@@ -79,13 +79,7 @@ internal class EnhancedPerformanceDiagnostics(
             selected++
             return null
         }
-        val pagesB = listOfNotNull(timing.firstB, timing.secondB)
-        val reason = when {
-            decision.receivedB == 0 && pagesB.any { it.status != "OK" } -> "Radio B failed or no response"
-            decision.receivedB == 0 -> "Radio B empty"
-            decision.eligibleB == 0 -> "No eligible B candidates"
-            else -> "No selection despite eligible B candidates"
-        }
+        val reason = enhancedMissingReason(decision, timing)
         reasons[reason] = (reasons[reason] ?: 0L) + 1
         fun page(p: EnhancedRadioPage<T>?) = p?.let { "${it.tracks.size} ${it.status}" } ?: "not requested"
         val line = "${a.take(100)} + ${b.take(100)}: $reason; A1=${page(timing.firstA)}, A2=${page(timing.secondA)}, B1=${page(timing.firstB)}, B2=${page(timing.secondB)}; eligible A/B=${decision.eligibleA}/${decision.eligibleB}"

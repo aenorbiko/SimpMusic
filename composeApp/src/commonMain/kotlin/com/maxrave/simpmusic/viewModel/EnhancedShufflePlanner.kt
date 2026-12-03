@@ -1,5 +1,7 @@
 package com.maxrave.simpmusic.viewModel
 
+import kotlin.random.Random
+
 /** Mix two liked tracks followed by one radio recommendation; never mutate the playlist. */
 internal object EnhancedShufflePlanner {
     /**
@@ -65,7 +67,7 @@ internal object EnhancedShufflePlanner {
     }
 
     /** Compare every eligible track already returned by the two radio requests.
-     * The caller may extend its own lists; preserve combined rank and B-only fallback.
+     * The caller may extend its own lists; preserve combined rank. Fallback is decided only after paging.
      * Positions are one-based ranks after excluding owned/used tracks and duplicate IDs.
      */
     data class RadioMatch<T>(val track: T, val rankA: Int, val rankB: Int)
@@ -81,22 +83,30 @@ internal object EnhancedShufflePlanner {
         val metadataMethod: String? = null,
         val metadataEvidence: String? = null,
         val metadataReport: RadioMetadataReport? = null,
+        val fallbackPoolSize: Int = 0,
     ) {
         val source: String get() = when {
             recommendation == null -> "None"
             metadataMethod != null -> metadataMethod
             selectedRankA != null && selectedRankB != null -> "A+B"
+            selectedRankA != null -> "A"
             else -> "B"
         }
         val oldTop30Matches: Int get() = matches.count { it.rankA <= 30 && it.rankB <= 30 }
     }
 
-    fun <T> analyzePair(
+    private data class PairAnalysis<T>(
+        val a: List<T>,
+        val b: List<T>,
+        val exact: RadioSelection<T>,
+    )
+
+    private fun <T> analyzeEligiblePair(
         firstRadio: List<T>,
         secondRadio: List<T>,
         usedIds: Set<String>,
         id: (T) -> String,
-    ): RadioSelection<T> {
+    ): PairAnalysis<T> {
         val a = firstRadio.filter { id(it) !in usedIds }.distinctBy(id)
         val b = secondRadio.filter { id(it) !in usedIds }.distinctBy(id)
         val firstPosition = a.mapIndexed { index, candidate -> id(candidate) to index + 1 }.toMap()
@@ -105,17 +115,61 @@ internal object EnhancedShufflePlanner {
             RadioMatch(candidate, rankA, index + 1)
         }.sortedWith(compareBy<RadioMatch<T>> { it.rankA + it.rankB }.thenBy { it.rankB }.thenBy { it.rankA })
         val best = matches.firstOrNull()
-        val pick = best?.track ?: b.firstOrNull()
-        return RadioSelection(
-            recommendation = pick,
+        return PairAnalysis(a, b, RadioSelection(
+            recommendation = best?.track,
             receivedA = firstRadio.size,
             receivedB = secondRadio.size,
             eligibleA = a.size,
             eligibleB = b.size,
             matches = matches,
             selectedRankA = best?.rankA,
-            selectedRankB = best?.rankB ?: if (pick != null) 1 else null,
+            selectedRankB = best?.rankB,
+        ))
+    }
+
+    /** Page-planning probe: do not draw a random candidate before the final decision. */
+    fun <T> analyzeExactPair(
+        firstRadio: List<T>,
+        secondRadio: List<T>,
+        usedIds: Set<String>,
+        id: (T) -> String,
+    ): RadioSelection<T> = analyzeEligiblePair(firstRadio, secondRadio, usedIds, id).exact
+
+    /** Both single-radio paths use the same uniform top-four draw after exclusions. */
+    private fun <T> chooseSingleRadio(
+        pair: PairAnalysis<T>,
+        pickIndex: (Int) -> Int,
+    ): RadioSelection<T> {
+        val useB = pair.b.isNotEmpty()
+        val candidates = if (useB) pair.b else pair.a
+        val size = minOf(4, candidates.size)
+        if (size == 0) return pair.exact
+        val index = pickIndex(size)
+        require(index in 0 until size)
+        return pair.exact.copy(
+            recommendation = candidates[index],
+            selectedRankA = if (useB) null else index + 1,
+            selectedRankB = if (useB) index + 1 else null,
+            fallbackPoolSize = size,
         )
+    }
+
+    fun <T> analyzePair(
+        firstRadio: List<T>,
+        secondRadio: List<T>,
+        usedIds: Set<String>,
+        id: (T) -> String,
+    ): RadioSelection<T> = analyzePair(firstRadio, secondRadio, usedIds, { Random.nextInt(it) }, id)
+
+    fun <T> analyzePair(
+        firstRadio: List<T>,
+        secondRadio: List<T>,
+        usedIds: Set<String>,
+        pickIndex: (Int) -> Int,
+        id: (T) -> String,
+    ): RadioSelection<T> {
+        val pair = analyzeEligiblePair(firstRadio, secondRadio, usedIds, id)
+        return if (pair.exact.recommendation != null) pair.exact else chooseSingleRadio(pair, pickIndex)
     }
 
     /** Final choice after the existing page-loading policy has run.
@@ -129,11 +183,22 @@ internal object EnhancedShufflePlanner {
         usedIds: Set<String>,
         id: (T) -> String,
         metadata: (T, Int) -> RadioMetadataCandidate,
+    ): RadioSelection<T> = analyzePairWithMetadata(firstRadio, secondRadio, usedIds, { Random.nextInt(it) }, id, metadata)
+
+    fun <T> analyzePairWithMetadata(
+        firstRadio: List<T>,
+        secondRadio: List<T>,
+        usedIds: Set<String>,
+        pickIndex: (Int) -> Int,
+        id: (T) -> String,
+        metadata: (T, Int) -> RadioMetadataCandidate,
     ): RadioSelection<T> {
-        val exact = analyzePair(firstRadio, secondRadio, usedIds, id)
-        if (exact.matches.isNotEmpty() || exact.recommendation == null) return exact
-        val a = firstRadio.filter { id(it) !in usedIds }.distinctBy(id)
-        val b = secondRadio.filter { id(it) !in usedIds }.distinctBy(id)
+        val pair = analyzeEligiblePair(firstRadio, secondRadio, usedIds, id)
+        val exact = pair.exact
+        if (exact.matches.isNotEmpty()) return exact
+        val a = pair.a
+        val b = pair.b
+        if (a.isEmpty() || b.isEmpty()) return chooseSingleRadio(pair, pickIndex)
         val report = EnhancedRadioMetadataDiagnostics.compare(
             a.mapIndexed { index, track -> metadata(track, index + 1) },
             b.mapIndexed { index, track -> metadata(track, index + 1) },
@@ -141,8 +206,10 @@ internal object EnhancedShufflePlanner {
         val analyzed = exact.copy(metadataReport = report)
         val titleMatch = report.sameTitleExamples.firstOrNull()
         val artist = report.bestDifferentSongArtistExample
-        val match = titleMatch ?: artist?.bestDifferentSong ?: return analyzed
-        val selected = b.firstOrNull { id(it) == match.b.videoId } ?: return analyzed
+        val match = titleMatch ?: artist?.bestDifferentSong
+            ?: return chooseSingleRadio(pair.copy(exact = analyzed), pickIndex)
+        val selected = b.firstOrNull { id(it) == match.b.videoId }
+            ?: return chooseSingleRadio(pair.copy(exact = analyzed), pickIndex)
         return analyzed.copy(
             recommendation = selected,
             selectedRankA = match.a.rank,
@@ -162,7 +229,7 @@ internal object EnhancedShufflePlanner {
     /**
      * Pick at most one new recommendation for each pair, never duplicating
      * a source song or another recommendation in the current batch.
-     * A missing second-song radio yields no third song for that pair.
+     * Prefer the pair's B radio when there is no overlap; use A when B has no eligible track.
      */
     fun <T> selectForAllPairs(
         radioPairs: List<Pair<List<T>, List<T>>>,

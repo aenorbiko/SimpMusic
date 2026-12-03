@@ -19,7 +19,7 @@ class EnhancedPerformanceDiagnosticsTest {
         d.sample(true)
         val report = d.report()
         assertTrue("Pairs decided: 13; selected: 1; missing: 12; recommendations committed: 1" in report)
-        assertTrue("Radio B failed or no response: 12" in report)
+        assertTrue("Radio A failed or no response; Radio B failed or no response: 12" in report)
         assertTrue("Seed-0:" !in report && "Seed-2:" in report)
         assertTrue("10 / 12 ms" in report && "Process PSS at report: 6 KiB" in report)
         d.reset()

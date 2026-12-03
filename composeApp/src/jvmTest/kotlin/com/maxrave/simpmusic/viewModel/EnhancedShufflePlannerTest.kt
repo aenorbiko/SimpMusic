@@ -2,6 +2,7 @@ package com.maxrave.simpmusic.viewModel
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class EnhancedShufflePlannerTest {
     @Test
@@ -60,7 +61,9 @@ class EnhancedShufflePlannerTest {
             excludedIds = setOf("A", "B", "C", "D", "E", "F"),
             id = { it },
         )
-        assertEquals(listOf(null, "R2", null), selected)
+        assertEquals(null, selected[0])
+        assertTrue(selected[1] in listOf("R2", "R3"))
+        assertEquals("OnlyA3", selected[2])
     }
 
     @Test
@@ -155,7 +158,7 @@ class EnhancedShufflePlannerTest {
     }
 
     @Test
-    fun fallbackAlwaysUsesSecondSongRadio() {
+    fun fallbackPrefersSecondSongRadioWhenEligible() {
         val pick = EnhancedShufflePlanner.selectForPair(
             firstRadio = listOf("OnlyA"),
             secondRadio = listOf("OnlyB"),
@@ -288,7 +291,7 @@ class EnhancedShufflePlannerTest {
             excludedIds = emptySet(),
             id = { it },
         )
-        assertEquals(listOf("R1", "R2"), selected)
+        assertEquals(setOf<String?>("R1", "R2"), selected.toSet())
     }
 
     @Test
@@ -306,5 +309,54 @@ class EnhancedShufflePlannerTest {
     fun noRadioReturnsAllLikedTracks() {
         val result = EnhancedShufflePlanner.mix(listOf("L1", "L2", "L3"), emptyList()) { it }
         assertEquals(listOf("L1", "L2", "L3"), result)
+    }
+
+    @Test
+    fun bothSingleRadioPathsDrawUniformIndexFromFirstFourEligibleDistinctIds() {
+        val candidates = listOf("Owned", "R1", "R1", "Used", "R2", "R3", "R4", "R5")
+        val excluded = setOf("Owned", "Used")
+        for (source in listOf("A", "B")) for (index in 0..3) {
+            var draws = 0
+            val a = if (source == "A") candidates else listOf("Owned")
+            val b = if (source == "B") candidates else listOf("Used")
+            val choice = EnhancedShufflePlanner.analyzePair(a, b, excluded, { size ->
+                assertEquals(4, size)
+                draws++
+                index
+            }) { it }
+            assertEquals(1, draws)
+            assertEquals(source, choice.source)
+            assertEquals("R${index + 1}", choice.recommendation)
+            assertEquals(4, choice.fallbackPoolSize)
+            assertEquals(if (source == "A") index + 1 else null, choice.selectedRankA)
+            assertEquals(if (source == "B") index + 1 else null, choice.selectedRankB)
+        }
+    }
+
+    @Test
+    fun smallerPoolsAndEmptyRadiosNeverInventCandidates() {
+        for (size in 1..3) {
+            val b = (1..size).map { "B$it" }
+            val choice = EnhancedShufflePlanner.analyzePair(listOf("OnlyA"), b, emptySet(), { bound ->
+                assertEquals(size, bound)
+                bound - 1
+            }) { it }
+            assertEquals("B$size", choice.recommendation)
+            assertEquals(size, choice.fallbackPoolSize)
+        }
+        val none = EnhancedShufflePlanner.analyzePair(listOf("Owned"), listOf("Owned"), setOf("Owned"), { error("No draw") }) { it }
+        assertEquals(null, none.recommendation)
+        assertEquals(0, none.fallbackPoolSize)
+    }
+
+    @Test
+    fun exactOverlapAndPageProbeDoNotDrawRandomly() {
+        val choice = EnhancedShufflePlanner.analyzePair(listOf("OnlyA", "Shared"), listOf("OnlyB", "Shared"), emptySet(), { error("Exact must not draw") }) { it }
+        assertEquals("Shared", choice.recommendation)
+        assertEquals("A+B", choice.source)
+        assertEquals(0, choice.fallbackPoolSize)
+        val probe = EnhancedShufflePlanner.analyzeExactPair(listOf("OnlyA"), emptyList(), emptySet()) { it }
+        assertEquals(null, probe.recommendation)
+        assertEquals(1, probe.eligibleA)
     }
 }
