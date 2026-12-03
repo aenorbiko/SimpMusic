@@ -83,6 +83,15 @@ Pause new features until this phase is completed and reviewed. On 2026-11-28 the
 ### 10. Final measurements
 - [ ] Compare against Stable 96 baseline under equivalent workloads, report actual effects and outstanding limitations. Review before resuming new features.
 
+## Agreed recommendation improvements — pending
+
+### Radio fallback and Random Top 4
+
+- [ ] **Radio fallback:** if one of the two source-song radios fails, is empty, or has no eligible recommendation, use the other radio when it has an eligible candidate. In particular, if Radio B fails, do not discard usable Radio A recommendations; if both radios have no eligible candidates, preserve the existing missing-recommendation behavior.
+- [ ] **Random Top 4:** instead of always choosing the first eligible radio recommendation, select uniformly at random from the first four eligible candidates (25% each when four are available; use the available candidates when fewer than four remain).
+- Implement both in the same planned branch, `feature/enhanced-radio-fallback`, based on the latest Stable. Reuse the existing recommendation code, preserve relevance tiers, duplicate/exclusion rules, cache policy, batched statistics and queue behavior. Record the actual selection source and failure reason accurately; add automated regression coverage and phone-test in Lab before any Stable promotion.
+- These are agreed pending tasks, not implemented features. Their scheduling relative to the remaining stabilization tasks has not been fixed here.
+
 ## Deferred features (retain existing scope)
 
 ### Bluetooth device-specific Lyrics Offset
