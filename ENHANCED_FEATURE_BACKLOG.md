@@ -2,16 +2,16 @@
 
 Last reviewed: 2026-12-03 (Australia/Brisbane).
 
-**Release checkpoint: Android build 104 (Radio fallback and Random Top 4) — Lab accepted and user approved Stable promotion; Stable publication to be verified separately.** Stable 103 signed publication verified (57e0b1bf, CI 46227339297). Stable 104 phone upgrade has not yet been tested.
+**Release checkpoint: Android build 104 (Radio fallback and Random Top 4) — Lab accepted, user approved promotion, and signed Stable publication verified (3e1cefc9, CI 47025162125).** Stable 104 phone upgrade has not yet been separately confirmed.
 
 - [Download Stable APK](https://github.com/aenorbiko/SimpMusic/releases/download/enhanced-latest/SimpMusic-Enhanced-arm64.apk)
 - [Release history and technical notes](CHANGELOG.md)
 - [Build and signing rules](docs/ENHANCED_BUILDS.md)
 - [Archived original detailed backlog through Stable 90](https://github.com/aenorbiko/SimpMusic/blob/1065b274a93a57aa86dc1b24ab8fe4e9d8684971/ENHANCED_FEATURE_BACKLOG.md) — historical experiments and original acceptance notes, not current status.
 
-## Active phase — stabilization and optimization (user-approved 2026-11-28)
+## Stabilization and optimization — active phase ended by user agreement (2026-12-03)
 
-Pause new features until this phase is completed and reviewed. On 2026-11-28 the user prioritized statistics writes, session storage, cache memory and analysis ahead of external links and playback error fixes. Session storage must precede progressive refill. Use one independent branch per behavior change, short Lab acceptance, then explicit Stable promotion. Collect comparable baseline and follow-up measurements; avoid speculative tuning and unnecessary APK builds.
+On 2026-11-28 the user prioritized statistics writes, session storage, cache memory and analysis ahead of external links and playback error fixes. The implemented optimizations have been accepted. On 2026-12-03 the user agreed to end the active stabilization phase and resume practical features rather than pursue speculative improvements. Unfinished items below are retained, not marked completed. Investigate only when real usage or evidence justifies the work; no dedicated benchmark or optimization build is required now. Session storage must precede progressive refill if that task is resumed. Use one independent branch per behavior change, short Lab acceptance, then explicit Stable promotion.
 
 ### 1. Baseline performance (Stable 96 / Diagnostics Lab — initial samples complete)
 - [ ] Verify installed Stable 96 update, retained queue, pause, settings and authorization; use Stable for ordinary listening. Confirm independent Lab channel on next feature build.
@@ -70,18 +70,22 @@ Pause new features until this phase is completed and reviewed. On 2026-11-28 the
 - [x] Treat repeated identical links as separate events and consume intents correctly.
 - [x] Implement Start Radio's stale-response protection for newer playback actions and coordinate cold-start queue restore.
 - Signed External Links Lab build 102 r46207822609 (b7e4112) passed CI on Stable 102 baseline. Phone checks accepted: ordinary link, identical link after playing another song, cold start, SimpMusic link, unavailable ID. Rapid A/B and switching playlists during an unresolved link were not manually verified: links opened almost immediately, even on mobile data. User explicitly approved promotion without additional delay testing on 2026-11-29. Do not represent the two cases as phone-tested.
-- [ ] Separate next task: investigate existing metadata methods as fallback for missing videoDetails; verify exact video ID, never substitute a different recording. Preserve working simpmusic.org/app/watch links and Android app separation. The unavailable-ID screenshot showed missing videoDetails; exact underlying cause not established. Full-playlist loading also failed once during the switching test; investigate separately if reproducible.
+- [ ] Deferred until problematic external links recur in ordinary use: investigate existing metadata methods as fallback for missing videoDetails; verify exact video ID, never substitute a different recording. Preserve working simpmusic.org/app/watch links and Android app separation. The unavailable-ID screenshot showed missing videoDetails; exact underlying cause not established. Full-playlist loading also failed once during the switching test; investigate separately if reproducible.
 
-### 8. Playback errors
+### 8. Playback errors — investigate on recurrence using App Log
+
+Capture App Log when the next playback failure occurs, before restarting if practicable. Determine the actual failure and scope from that evidence; do not modify the playback or authentication pipeline speculatively.
 - [ ] Distinguish connectivity, actual timeout, sign-in required, private/unavailable recording, metadata failure and unknown playback errors; do not invent causes. Keep technical details in App Log.
 - [ ] Investigate unexpected loss of playback notification and process restart observed during 60-minute Cache Memory phone test. User thinks music had been playing; no crash/OS termination evidence yet.
 - [ ] Investigate legitimate support for authenticated personal uploads (not yet confirmed). Stable 95 without Enhanced failed on a recording that official YouTube Music played while anonymous YouTube reported private; App Log showed LOGIN_REQUIRED and No URL found. Do not change extraction or authorization until the supported mechanism is established.
 
-### 9. Progressive refill
+### 9. Progressive refill — deferred
+
+The existing prefetch begins with up to 14 remaining tracks. Revisit if rapid skipping, slow connectivity or queue exhaustion causes a practical problem. Preserve recovery correctness and avoid increasing writes unnecessarily.
 - [ ] Reuse startup progressive builder for subsequent queue refill; append each ready two-source group and optional recommendation in order without waiting for all seven pairs. Preserve current track, pause and position; advance cursor, membership, exclusions and recovery checkpoints only for committed groups. Test cancellation, stale sessions, process death mid-block and duplicate prevention.
 
-### 10. Final measurements
-- [ ] Compare against Stable 96 baseline under equivalent workloads, report actual effects and outstanding limitations. Review before resuming new features.
+### 10. Final measurements — optional, deferred
+- [ ] Compare against Stable 96 baseline under equivalent workloads, report actual effects and outstanding limitations. No longer a prerequisite for resuming new features; revisit if there is a noticeable performance/battery regression or a specific need for controlled comparison.
 
 ## Radio fallback and Random Top 4 — Lab accepted; Stable 104 promotion approved
 
@@ -90,15 +94,22 @@ Pause new features until this phase is completed and reviewed. On 2026-11-28 the
 - [x] Persist A-only/B-only counts, fallback reasons, pool size and chosen rank through the existing batched pair event. No new timers, settings, radio requests or cache changes.
 - [x] Combined branch `feature/enhanced-radio-fallback`, PR #37. First CI run 47015412095 compiled and signed the APK but failed one JVM assertion expecting the old first-B selection. Corrected only that test to accept either eligible B result while retaining concurrency/order assertions. Subsequent signed Lab CI passed.
 - [x] Signed Radio Fallback Lab build 103, revision 47016363893, commit 7a893558, passed CI. Phone acceptance on 2026-12-03: 77 pairs decided, 77 selected and committed, zero missing in the process. Five failed radio first pages were handled: two B failures used A (Chasing Grace, rank 4; Chase The Sun, rank 2), three A failures used B. 54 single-radio choices (2 A-only, 52 B-only; 49 B-only without an A+B match), all with pool size four; selected ranks 1/2/3/4: 15/9/16/14. Exact matches, strict title+artist (Porcelain) and shared-artist priorities observed. All four ranks observed; sample does not prove statistical uniformity, which follows from the implemented uniform random index and deterministic regression coverage. Smaller pools and both radios unavailable covered by automated tests, not observed in phone sample. Persistent totals retained historical three missing recommendations. Process: 285 completed network page requests, 60 successful statistics saves, zero pending/unrecorded events or failed flushes, one owner, 64 live cache entries, 85 capacity evictions, selection avg/max 13/52 ms, diagnostics 22/75 ms. Three additional Full Track searches returned NO_MATCH. Workload/network conditions differ from earlier tests; no controlled battery or CPU comparison. User explicitly approved Stable promotion on 2026-12-03.
-- [ ] Confirm Stable 104 publication and installation separately.
+- [x] Stable 104 publication verified: commit 3e1cefc9, successful CI 47025162125, enhanced-latest release identifies build 104.
+- [ ] Stable 104 installation not separately confirmed.
 
-## Deferred features (retain existing scope)
+## Practical feature candidates and deferred work (retain existing scope)
+
+Bluetooth device-specific Lyrics Offset and Chromecast are possible next tasks; the user has not yet selected which to implement first.
 
 ### Bluetooth device-specific Lyrics Offset
 
 - [ ] Provide a default offset plus individual values for Bluetooth headphones, car and speaker; select the active device's value automatically and restore the default when disconnected.
 - [ ] Inspect and reuse only suitable code from `feature/enhanced-optimisation`, rather than merging the entire old multi-feature prototype.
 - [ ] Verify Android permissions, device identification, switching/disconnect, manual offset, backup compatibility and persistence. Phone-test with at least two devices.
+
+### Chromecast / Google Cast — candidate for investigation
+
+- [ ] Check whether the existing upstream Cast modules are included and functional in the actual Enhanced Stable Android build. Reuse supported infrastructure if feasible; do not assume Cast support is already working or create a replacement prematurely. Confirm the desired scope before implementation.
 
 ### Existing Full Track observation
 
@@ -148,6 +159,7 @@ See [CHANGELOG.md](CHANGELOG.md) for precise build history and evidence.
 | 101 | Faster recommendation analysis and diagnostics; Stable published and phone-tested; duplicate refill regression addressed in 102 |
 | 102 | Single process-wide Enhanced owner; Bluetooth recovery and Activity reopen accepted in Lab; Stable publication verified |
 | 103 | External song links and stale-response guards; Lab accepted with two manual race cases untested; Stable publication verified |
+| 104 | Radio fallback and Random Top 4; 77/77 recommendations committed in phone test; Stable publication verified |
 
 Repeat One / manual Next — phone-verified 2026-11-28: the current song repeats normally; manually pressing Next advances to the next track and disables Repeat One. No fix required.
 
@@ -180,4 +192,4 @@ Branch cleanup is a separate maintenance task; check for unique commits and pres
 
 ## Next checkpoint
 
-Radio fallback + Random Top 4 accepted in Lab; promote Stable 104 and verify publication. Next: playback errors, progressive refill, missing videoDetails metadata fallback, then final measurements, in the user-approved order. Leave cache unchanged unless a demonstrated regression requires it.
+Stable 104 published. User approved ending the active stabilization phase on 2026-12-03. Resume useful features after choosing the next one. Capture App Log if playback errors recur; defer progressive refill, missing videoDetails fallback and controlled final measurements until justified by actual usage or evidence. Leave cache unchanged unless a demonstrated regression requires it.
