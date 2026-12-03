@@ -23,6 +23,19 @@ The recommendation engine is a practical approximation based on YouTube Music's 
 
 ## Stable releases
 
+### Android build 104 — More varied and reliable Enhanced recommendations (2026-12-03)
+
+**What's new**
+
+- Get an Enhanced recommendation even if one of the two radios fails.
+- Discover more variety with random picks from the top four single-radio recommendations.
+
+**Technical details**
+
+- Preserve the three A+B relevance tiers and their ranking. If no eligible match exists, prefer B; use A if B has no eligible candidates. Draw once from up to four eligible tracks after exclusions, using a uniform random index. If neither radio is eligible, skip the recommendation and report both reasons.
+- Record single-radio selection counts, fallback reasons, candidate pool size and selected rank through the existing batched pair event. Preserve paging, cache, duplicate exclusions, Full Track and session behavior.
+- Signed Radio Fallback Lab build 103, revision 47016363893, commit 7a893558, passed CI. Phone acceptance on 2026-12-03: 77 pairs decided, 77 selected and committed, zero missing in the process. Five failed radio first pages were handled: two B failures used A (Chasing Grace, rank 4; Chase The Sun, rank 2), three A failures used B. 54 single-radio choices (2 A-only, 52 B-only; 49 B-only without an A+B match), all with pool size four; selected ranks 1/2/3/4: 15/9/16/14. Exact matches, strict title+artist (Porcelain) and shared-artist priorities observed. All four ranks observed; sample does not prove statistical uniformity, which follows from the implemented uniform random index and deterministic regression coverage. Smaller pools and both radios unavailable covered by automated tests, not observed in phone sample. Persistent totals retained historical three missing recommendations. Process: 285 completed network page requests, 60 successful statistics saves, zero pending/unrecorded events or failed flushes, one owner, 64 live cache entries, 85 capacity evictions, selection avg/max 13/52 ms, diagnostics 22/75 ms. Three additional Full Track searches returned NO_MATCH. Workload/network conditions differ from earlier tests; no controlled battery or CPU comparison. User explicitly approved Stable promotion on 2026-12-03.
+
 ### Android build 103 — External song links (2026-11-29)
 
 **What's new**

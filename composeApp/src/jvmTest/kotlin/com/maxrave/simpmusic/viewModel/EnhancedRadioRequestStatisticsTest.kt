@@ -192,4 +192,33 @@ class EnhancedRadioRequestStatisticsTest {
         stats.recordPair("Radio B empty", wall - 1)
         assertTrue(stats.report().contains("Pairs decided: 0; selected: 0; missing: 0"))
     }
+
+    @Test
+    fun fallbackCountsAndRanksPersistInSameBatchedPairEventAndReset() = runBlocking {
+        var saved: String? = null
+        var writes = 0
+        val now = 100_000L
+        fun store() = EnhancedRadioRequestStatistics({ saved }, { saved = it; writes++ }, { now }, { 0L })
+        val stats = store()
+        repeat(4) { i ->
+            stats.recordPair(null, now, EnhancedFallbackEvent("A", "Radio B failed or no response", 20, 4, i + 1))
+        }
+        repeat(3) {
+            stats.recordPair(null, now, EnhancedFallbackEvent("B", "No A+B match", 2, 2, 2))
+        }
+        assertEquals(0, writes)
+        stats.recordPair("Radio A empty; Radio B failed or no response", now)
+        assertEquals(1, writes)
+        val report = store().report()
+        assertTrue("Pairs decided: 8; selected: 7; missing: 1" in report)
+        assertTrue("A-only: 4; B-only: 3" in report)
+        assertTrue("A-only: Radio B failed or no response: 4" in report)
+        assertTrue("B-only: No A+B match: 3" in report)
+        assertTrue("Candidate pool sizes: 1: 0; 2: 3; 3: 0; 4: 4" in report)
+        assertTrue("Selected eligible ranks: 1: 1; 2: 4; 3: 1; 4: 1" in report)
+        assertTrue("Radio A empty; Radio B failed or no response: 1" in report)
+        val reopened = store()
+        assertTrue(reopened.reset())
+        assertTrue("A-only: 0; B-only: 0" in reopened.report())
+    }
 }

@@ -154,7 +154,7 @@ internal suspend fun <T> emitPagedEnhancedPairs(
                                 }
                                 // Recheck the new first pages before fetching new continuations.
                                 // If refresh fails, retain the original first page for this pair only.
-                                val refreshed = EnhancedShufflePlanner.analyzePair(firstA, firstB, blockedIds(firstA, firstB, ids, keys), id)
+                                val refreshed = EnhancedShufflePlanner.analyzeExactPair(firstA, firstB, blockedIds(firstA, firstB, ids, keys), id)
                                 if (refreshed.matches.isEmpty()) requestMissingPages()
                             }
                         }
@@ -163,16 +163,16 @@ internal suspend fun <T> emitPagedEnhancedPairs(
 
                     // Exclusions only grow. If no match exists with the original
                     // exclusions, later decisions cannot introduce a match.
-                    val potential = EnhancedShufflePlanner.analyzePair(firstA, firstB, blockedIds(firstA, firstB, excludedIds, excludedSongKeys), id)
+                    val potential = EnhancedShufflePlanner.analyzeExactPair(firstA, firstB, blockedIds(firstA, firstB, excludedIds, excludedSongKeys), id)
                     if (potential.matches.isEmpty()) loadExtra()
 
                     val orderStart = TimeSource.Monotonic.markNow()
                     val (usedIds, usedKeys) = orderedExclusions[index].await()
                     val orderWaitMs = orderStart.elapsedNow().inWholeMilliseconds
-                    var firstDecision = EnhancedShufflePlanner.analyzePair(firstA, firstB, blockedIds(firstA, firstB, usedIds, usedKeys), id)
+                    var firstDecision = EnhancedShufflePlanner.analyzeExactPair(firstA, firstB, blockedIds(firstA, firstB, usedIds, usedKeys), id)
                     if (firstDecision.matches.isEmpty()) {
                         loadExtra(usedIds, usedKeys)
-                        firstDecision = EnhancedShufflePlanner.analyzePair(firstA, firstB, blockedIds(firstA, firstB, usedIds, usedKeys), id)
+                        firstDecision = EnhancedShufflePlanner.analyzeExactPair(firstA, firstB, blockedIds(firstA, firstB, usedIds, usedKeys), id)
                     }
 
                     val allA = (firstA + extraA?.tracks.orEmpty()).take(ENHANCED_RADIO_MAX_TRACKS)
@@ -244,7 +244,7 @@ internal suspend fun buildEnhancedBatchProgressively(
     onFullTrackCompleted: (FullTrackDiagnostic) -> Unit = {},
     radioCache: EnhancedRadioCache<Track>? = null,
     performance: EnhancedPerformanceDiagnostics? = null,
-    onPairDecided: (String?) -> Unit = {},
+    onPairDecided: (String?, EnhancedFallbackEvent?) -> Unit = { _, _ -> },
     onChunkReady: suspend (EnhancedBatch) -> Unit,
 ) {
     val semaphore = enhancedRadioRequestSlots
@@ -288,10 +288,11 @@ internal suspend fun buildEnhancedBatchProgressively(
         },
         onDecision = { pair, decision, timing ->
             val started = TimeSource.Monotonic.markNow()
-            diagnostic = enhancedRadioDiagnostic(pair, decision, timing)
+            val fallback = enhancedFallbackEvent(decision, timing)
+            diagnostic = enhancedRadioDiagnostic(pair, decision, timing, fallback)
             performance?.diagnostic(started.elapsedNow().inWholeMilliseconds)
             val reason = performance?.pair(pair[0].title.orEmpty(), pair[1].title.orEmpty(), decision, timing)
-            if (performance != null) onPairDecided(reason)
+            if (performance != null) onPairDecided(reason, fallback)
         },
     ) { pair, recommendation ->
         val tracks = if (recommendation == null) pair else pair + recommendation

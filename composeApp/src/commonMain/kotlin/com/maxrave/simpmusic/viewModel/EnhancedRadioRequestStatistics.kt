@@ -34,6 +34,7 @@ internal data class EnhancedRadioStatisticsState(
     val elapsedClockCorrectionMs: Long = 0,
     val pairsDecided: Long = 0,
     val missingReasons: Map<String, Long> = emptyMap(),
+    val fallback: EnhancedFallbackStatistics = EnhancedFallbackStatistics(),
 ) {
     fun asText(nowMs: Long): String = buildString {
         fun percent(n: Long): String {
@@ -60,8 +61,9 @@ internal data class EnhancedRadioStatisticsState(
         appendLine("Persistent recommendation statistics (since reset / since supported)")
         val missing = missingReasons.values.sum()
         appendLine("Pairs decided: $pairsDecided; selected: ${pairsDecided - missing}; missing: $missing")
-        if (missingReasons.isEmpty()) append("Missing reasons: None")
+        if (missingReasons.isEmpty()) appendLine("Missing reasons: None")
         else missingReasons.toSortedMap().forEach { (reason, count) -> appendLine("$reason: $count") }
+        append(fallback.asText())
     }
 }
 
@@ -235,7 +237,7 @@ internal class EnhancedRadioRequestStatistics(
         }
     }
 
-    suspend fun recordPair(missingReason: String?, completedAtMs: Long) {
+    suspend fun recordPair(missingReason: String?, completedAtMs: Long, fallback: EnhancedFallbackEvent? = null) {
         mutex.withLock {
             try {
                 val old = load()
@@ -244,11 +246,15 @@ internal class EnhancedRadioRequestStatistics(
                     val reason = when (missingReason) {
                         "Radio B failed or no response", "Radio B empty", "No eligible B candidates",
                         "No selection despite eligible B candidates" -> missingReason
-                        else -> "Other"
+                        else -> if (enhancedKnownMissingReason(missingReason)) missingReason else "Other"
                     }
                     old.missingReasons + (reason to ((old.missingReasons[reason] ?: 0L) + 1))
                 }
-                accept(old.copy(pairsDecided = old.pairsDecided + 1, missingReasons = reasons))
+                accept(old.copy(
+                    pairsDecided = old.pairsDecided + 1,
+                    missingReasons = reasons,
+                    fallback = if (missingReason == null && fallback != null) old.fallback.add(fallback) else old.fallback,
+                ))
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

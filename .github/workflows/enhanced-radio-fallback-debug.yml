@@ -1,0 +1,33 @@
+name: SimpMusic Radio Fallback Lab ARM64 APK
+on:
+  push:
+    branches: [feature/enhanced-radio-fallback]
+  workflow_dispatch:
+    inputs:
+      clean_build:
+        description: Build without restored Gradle caches
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: enhanced-radio-fallback-latest-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-debug:
+    uses: ./.github/workflows/enhanced-lab-build.yml
+    with:
+      channel: Radio Fallback Lab
+      lab_property: simpmusicSharedLabExperimental
+      expected_package: com.maxrave.simpmusic.dev.startradio
+      release_tag: enhanced-radio-fallback-latest
+      asset_name: SimpMusic-Radio-Fallback-arm64.apk
+      expected_branch: feature/enhanced-radio-fallback
+      clean_build: ${{ inputs.clean_build == true }}
+      publish: true
+      shared_update: true
+      whats_new: |
+        - Use Radio A when Radio B has no eligible recommendations.
+        - Pick randomly from the first four eligible single-radio recommendations.
+    secrets:
+      signing_bundle: ${{ secrets.SIMP_SIGNING_BUNDLE }}

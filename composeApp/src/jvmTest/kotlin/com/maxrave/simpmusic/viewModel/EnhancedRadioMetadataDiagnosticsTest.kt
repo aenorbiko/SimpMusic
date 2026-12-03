@@ -204,12 +204,19 @@ class EnhancedRadioMetadataDiagnosticsTest {
     }
 
     @Test
-    fun differentVersionAloneDoesNotOverrideFirstBAndNoBDoesNotInventRecommendation() {
+    fun differentVersionAloneRemainsDiagnosticAndEmptyBUsesA() {
         val a = listOf(track("a", "Song"))
         val b = listOf(track("fallback", "Unrelated", "Other"), track("remix", "Song (Techno Remix)"))
-        assertEquals("fallback", choose(a, b).recommendation?.videoId)
-        assertEquals("B", choose(a, b).source)
-        assertEquals(null, choose(a, emptyList()).recommendation)
+        for (index in 0..1) {
+            val decision = EnhancedShufflePlanner.analyzePairWithMetadata(a, b, emptySet(), { size ->
+                assertEquals(2, size)
+                index
+            }, { it.videoId }) { item, rank -> item.copy(rank = rank) }
+            assertEquals(b[index].videoId, decision.recommendation?.videoId)
+            assertEquals("B", decision.source)
+        }
+        assertEquals("a", choose(a, emptyList()).recommendation?.videoId)
+        assertEquals("A", choose(a, emptyList()).source)
     }
 
     @Test
@@ -253,5 +260,19 @@ class EnhancedRadioMetadataDiagnosticsTest {
         assertEquals(0, report.sameTitleCount)
         assertEquals("Artist", report.commonArtistExamples.single().name)
         assertEquals(0, report.commonArtistDifferentSongCount)
+    }
+
+    @Test
+    fun allThreeOverlapTiersRetainRankingWithoutRandomDraw() {
+        val a = listOf(track("a", "Song"), track("shared", "Exact", "Another"))
+        val exact = listOf(track("b", "Song"), track("shared", "Exact", "Another"))
+        val title = listOf(track("unrelated", "Else", "Other"), track("b", "Song"))
+        val artist = listOf(track("unrelated", "Else", "Other"), track("b", "New Song"))
+        fun decide(b: List<RadioMetadataCandidate>) =
+            EnhancedShufflePlanner.analyzePairWithMetadata(a, b, emptySet(), { error("A+B cannot draw") }, { it.videoId }) { item, rank -> item.copy(rank = rank) }
+        assertEquals("shared", decide(exact).recommendation?.videoId)
+        assertEquals("A+B (title + artist)", decide(title).source)
+        assertEquals("A+B (shared artist)", decide(artist).source)
+        assertEquals(0, decide(artist).fallbackPoolSize)
     }
 }

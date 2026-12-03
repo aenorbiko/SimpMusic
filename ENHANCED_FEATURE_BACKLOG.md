@@ -1,8 +1,8 @@
 # SimpMusic Enhanced — current feature backlog
 
-Last reviewed: 2026-11-29 (Australia/Brisbane).
+Last reviewed: 2026-12-03 (Australia/Brisbane).
 
-**Release checkpoint: Android build 103 (external song links) — user approved promotion with manual-test limitations; Stable publication pending.** Stable 102 signed publication verified (bd4bcd2, CI 46207756796). Single-owner phone acceptance completed in Lab; separate Stable upgrade confirmation not reported.
+**Release checkpoint: Android build 104 (Radio fallback and Random Top 4) — Lab accepted and user approved Stable promotion; Stable publication to be verified separately.** Stable 103 signed publication verified (57e0b1bf, CI 46227339297). Stable 104 phone upgrade has not yet been tested.
 
 - [Download Stable APK](https://github.com/aenorbiko/SimpMusic/releases/download/enhanced-latest/SimpMusic-Enhanced-arm64.apk)
 - [Release history and technical notes](CHANGELOG.md)
@@ -83,6 +83,15 @@ Pause new features until this phase is completed and reviewed. On 2026-11-28 the
 ### 10. Final measurements
 - [ ] Compare against Stable 96 baseline under equivalent workloads, report actual effects and outstanding limitations. Review before resuming new features.
 
+## Radio fallback and Random Top 4 — Lab accepted; Stable 104 promotion approved
+
+- [x] Prefer eligible B if no A+B match; use eligible A if B failed, was empty or has no eligible tracks. If neither is eligible, omit the recommendation and report both reasons.
+- [x] Uniformly choose from up to four eligible tracks in the shared A-only/B-only fallback; preserve all three A+B priorities, ranking, strict exclusions and existing page-loading policy.
+- [x] Persist A-only/B-only counts, fallback reasons, pool size and chosen rank through the existing batched pair event. No new timers, settings, radio requests or cache changes.
+- [x] Combined branch `feature/enhanced-radio-fallback`, PR #37. First CI run 47015412095 compiled and signed the APK but failed one JVM assertion expecting the old first-B selection. Corrected only that test to accept either eligible B result while retaining concurrency/order assertions. Subsequent signed Lab CI passed.
+- [x] Signed Radio Fallback Lab build 103, revision 47016363893, commit 7a893558, passed CI. Phone acceptance on 2026-12-03: 77 pairs decided, 77 selected and committed, zero missing in the process. Five failed radio first pages were handled: two B failures used A (Chasing Grace, rank 4; Chase The Sun, rank 2), three A failures used B. 54 single-radio choices (2 A-only, 52 B-only; 49 B-only without an A+B match), all with pool size four; selected ranks 1/2/3/4: 15/9/16/14. Exact matches, strict title+artist (Porcelain) and shared-artist priorities observed. All four ranks observed; sample does not prove statistical uniformity, which follows from the implemented uniform random index and deterministic regression coverage. Smaller pools and both radios unavailable covered by automated tests, not observed in phone sample. Persistent totals retained historical three missing recommendations. Process: 285 completed network page requests, 60 successful statistics saves, zero pending/unrecorded events or failed flushes, one owner, 64 live cache entries, 85 capacity evictions, selection avg/max 13/52 ms, diagnostics 22/75 ms. Three additional Full Track searches returned NO_MATCH. Workload/network conditions differ from earlier tests; no controlled battery or CPU comparison. User explicitly approved Stable promotion on 2026-12-03.
+- [ ] Confirm Stable 104 publication and installation separately.
+
 ## Deferred features (retain existing scope)
 
 ### Bluetooth device-specific Lyrics Offset
@@ -138,7 +147,7 @@ See [CHANGELOG.md](CHANGELOG.md) for precise build history and evidence.
 | 100 | Expired cache cleanup; two phone expiry tests accepted with temporary 10-minute TTL; Stable 60-minute TTL; publication verified |
 | 101 | Faster recommendation analysis and diagnostics; Stable published and phone-tested; duplicate refill regression addressed in 102 |
 | 102 | Single process-wide Enhanced owner; Bluetooth recovery and Activity reopen accepted in Lab; Stable publication verified |
-| 103 | External song links and stale-response guards; Lab accepted with two manual race cases untested; Stable publication pending |
+| 103 | External song links and stale-response guards; Lab accepted with two manual race cases untested; Stable publication verified |
 
 Repeat One / manual Next — phone-verified 2026-11-28: the current song repeats normally; manually pressing Next advances to the next track and disables Repeat One. No fix required.
 
@@ -171,4 +180,4 @@ Branch cleanup is a separate maintenance task; check for unique commits and pres
 
 ## Next checkpoint
 
-Publish and verify Stable 103. Next independent investigation: missing videoDetails metadata fallback; then playback errors, progressive refill and final measurements. Leave cache unchanged unless a demonstrated regression requires it.
+Radio fallback + Random Top 4 accepted in Lab; promote Stable 104 and verify publication. Next: playback errors, progressive refill, missing videoDetails metadata fallback, then final measurements, in the user-approved order. Leave cache unchanged unless a demonstrated regression requires it.
