@@ -1,0 +1,33 @@
+name: SimpMusic Lyrics Offset Reset Lab ARM64 APK
+on:
+  push:
+    branches: [fix/lyrics-offset-reset]
+  workflow_dispatch:
+    inputs:
+      clean_build:
+        description: Build without restored Gradle caches
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: enhanced-lyrics-offset-reset-latest-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-debug:
+    uses: ./.github/workflows/enhanced-lab-build.yml
+    with:
+      channel: Lyrics Offset Reset Lab
+      lab_property: simpmusicSharedLabExperimental
+      expected_package: com.maxrave.simpmusic.dev.startradio
+      release_tag: enhanced-lyrics-offset-reset-latest
+      asset_name: SimpMusic-Lyrics-Offset-Reset-arm64.apk
+      expected_branch: fix/lyrics-offset-reset
+      clean_build: ${{ inputs.clean_build == true }}
+      publish: true
+      shared_update: true
+      whats_new: |
+        - Reset default and Bluetooth lyrics offsets directly in their settings dialogs.
+        - Simplify the lyrics offset help text.
+    secrets:
+      signing_bundle: ${{ secrets.SIMP_SIGNING_BUNDLE }}

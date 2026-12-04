@@ -2188,6 +2188,7 @@ data class SettingAlertState(
     val multipleSelect: SelectData? = null,
     val confirm: Pair<String, (SettingAlertState) -> Unit>,
     val dismiss: String,
+    val reset: Pair<String, () -> Unit>? = null,
 ) {
     data class TextFieldData(
         val label: String,

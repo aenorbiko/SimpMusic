@@ -23,6 +23,19 @@ The recommendation engine is a practical approximation based on YouTube Music's 
 
 ## Stable releases
 
+### Android build 106 — Lyrics offset reset (2026-12-05)
+
+**What's new**
+
+- Reset default and Bluetooth lyrics offsets directly in their settings dialogs.
+- Shorter lyrics timing help text.
+
+**Technical details**
+
+- Default Reset sets the shared default to 0 ms; Bluetooth Reset removes only the captured device's explicit offset, so it inherits the current default. Both apply immediately and close the dialog; Reset is hidden when not needed. Remove the separate device reset Settings item. Existing storage, input validation and route tracking remain unchanged.
+- Signed Lyrics Offset Reset Lab build 105, revision 47243961739, commit 997ca789, passed CI. Phone acceptance on 2026-12-04: standalone default +5 ms reset to 0; soundcore Q30 override +50 ms reset to inherited default +5 ms, with player showing +5 ms and the Reset action absent on reopening. Resetting the default to 0 ms then updated both the inherited Q30 offset and the player to 0 ms. Other device profiles and Cancel were not separately phone-tested. User approved Stable promotion on 2026-12-04.
+- Chromecast connection and initial playback confirmed in Lab; a later background playback interruption and mismatched paused phone track remain a separate observation, not a confirmed cause or fix. Per-song correction and Previous remain separate tasks.
+
 ### Android build 105 — Bluetooth lyrics timing profiles (2026-12-04)
 
 **What's new**

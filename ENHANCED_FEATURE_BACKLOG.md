@@ -1,8 +1,8 @@
 # SimpMusic Enhanced — current feature backlog
 
-Last reviewed: 2026-12-04 (Australia/Brisbane).
+Last reviewed: 2026-12-05 (Australia/Brisbane).
 
-**Release checkpoint: Android build 105 (Bluetooth lyrics timing profiles) — Lab accepted and user approved Stable promotion; Stable 105 publication to be verified separately.** Stable 104 signed publication verified (3e1cefc9, CI 47025162125). Stable 105 installation not yet confirmed.
+**Release checkpoint: Android build 106 (Lyrics offset reset) — Lab accepted and user approved Stable promotion on 2026-12-04; Stable 106 publication to be verified separately.** Stable 105 signed CI 47232982116 completed successfully (d1ae9ae0); installation not separately confirmed.
 
 - [Download Stable APK](https://github.com/aenorbiko/SimpMusic/releases/download/enhanced-latest/SimpMusic-Enhanced-arm64.apk)
 - [Release history and technical notes](CHANGELOG.md)
@@ -99,14 +99,21 @@ The existing prefetch begins with up to 14 remaining tracks. Revisit if rapid sk
 
 ## Practical feature candidates and deferred work (retain existing scope)
 
-Bluetooth Lyrics accepted on 2026-12-04. Next: Previous button bug, individual per-song lyrics offset, Ko-fi/About, then Backup/Restore review, in separate branches. Chromecast remains an unapproved candidate; check the existing Full build's Cast support only if needed.
+Bluetooth Lyrics and the reset-dialog follow-up accepted on 2026-12-04. Next: Previous button bug, individual per-song lyrics offset, Ko-fi/About, then Backup/Restore review, in separate branches. Chromecast initial playback confirmed in Lab; investigate the separate background interruption only on recurrence.
 
 ### Bluetooth device-specific Lyrics Offset — Lab accepted; Stable 105 promotion approved
 
 - [x] Provide a default offset plus individual values for Bluetooth headphones, car and speaker; select the active device's value automatically and restore the default when disconnected.
 - [x] Reviewed prototype commits 0bd101f0 and e46a9477 in `feature/enhanced-optimisation`; reused the route-specific design and lyric integrations, not the old branch wholesale. Added fullscreen controls/share timing and Settings integration. Profiles use existing DataStore, included in manual and automatic backup; no separate backup format or auth changes.
 - [x] Signed Bluetooth Lyrics Lab build 104, revision 47091063976, commit 5f47fdc9, passed CI. Phone acceptance on 2026-12-04: Hands Free System and B8 recognized independently; default 0 ms, car +650 ms, B8 +2000 ms. First connection to B8 inherited the default, then its own value was set; disconnect returned to 0 ms and reconnect restored +2000 ms in Settings and player. Reconnecting the car restored +650 ms in both. Player adjustments updated Settings without changing the default. Fullscreen adjustment from +650 to +200 ms appeared in normal lyrics on return. User confirmed persistence after Force stop for one device. User approved Stable promotion on 2026-12-04. Simultaneous connected-device route switching, backup/restore round-trip, and older Android routes were not separately phone-tested; name fallback may not distinguish identical device names. Current lyric-panel Reset sets the active offset to zero; changing controls to song-specific correction is a separate approved feature.
-- [ ] Verify Stable 105 publication and installation separately. Backup/Restore round-trip remains for the later backup review. Simultaneous connected-device switching and older Android behavior are not separately confirmed; revisit on evidence of a problem.
+- [x] Stable 105 signed build/publication workflow succeeded (d1ae9ae0, CI 47232982116).
+- [ ] Stable 105 installation not separately confirmed. Backup/Restore round-trip remains for the later backup review. Simultaneous connected-device switching and older Android behavior are not separately confirmed; revisit on evidence of a problem.
+
+### Lyrics offset reset dialogs — Lab accepted; Stable 106 promotion approved
+
+- [x] Move Bluetooth Reset into its offset dialog and remove the separate Settings item; clear only the device override. Add Default Reset to 0 ms. Hide Reset when no stored override (Bluetooth) or when the default is already 0. Apply and close on reset; shorten help text. Reuse existing storage and device identity.
+- [x] Signed Lyrics Offset Reset Lab build 105 r47243961739 (997ca789), PR #40, passed CI. Phone acceptance on 2026-12-04: Default +5 to 0; Q30 explicit +50 to inherited +5; player +50 to +5; no Reset after reopening the inherited device dialog; Default reset to 0 updated inherited Q30 and player to 0. Other devices and Cancel not separately phone-tested. User explicitly approved Stable 106 on 2026-12-04.
+- [ ] Verify signed Stable 106 publication and installation.
 
 ### Previous button — next, separate bug fix
 
@@ -116,9 +123,10 @@ Bluetooth Lyrics accepted on 2026-12-04. Next: Previous button bug, individual p
 
 - [ ] Branch `feature/per-song-lyrics-offset` after Previous. Store a persistent correction for each song, shared across audio outputs and independent of the default/Bluetooth profile. Effective lyrics timing = active device/default offset + song correction. The clock controls in normal and fullscreen Lyrics adjust only the current song; never change the default or Bluetooth profile from these controls. Reset clears only that song's correction to zero, retaining the active device/default offset. Preserve Settings as the place to edit device/default timing and device reset. Test independence across songs, outputs, restart and backup compatibility. No implementation yet.
 
-### Chromecast / Google Cast — candidate for investigation
+### Chromecast / Google Cast — investigate background interruption on recurrence
 
-- [ ] Check whether the existing upstream Cast modules are included and functional in the actual Enhanced Stable Android build. Reuse supported infrastructure if feasible; do not assume Cast support is already working or create a replacement prematurely. Confirm the desired scope before implementation.
+- [x] User confirmed connection and initial Chromecast playback in Lyrics Offset Reset Lab on 2026-12-04.
+- [ ] Later playback stopped around track 5–6 after the app was in the background; returning to the phone showed paused playback around track 3–4. Process eviction, disconnect and cause are not established. If it recurs, capture App Log and Cast/queue state before resuming playback if practicable. No speculative implementation or dedicated build; check existing Cast infrastructure when investigating.
 
 ### Existing Full Track observation
 
@@ -173,7 +181,8 @@ See [CHANGELOG.md](CHANGELOG.md) for precise build history and evidence.
 | 102 | Single process-wide Enhanced owner; Bluetooth recovery and Activity reopen accepted in Lab; Stable publication verified |
 | 103 | External song links and stale-response guards; Lab accepted with two manual race cases untested; Stable publication verified |
 | 104 | Radio fallback and Random Top 4; 77/77 recommendations committed in phone test; Stable publication verified |
-| 105 | Bluetooth lyrics timing profiles; two-device phone acceptance and Force stop persistence; Stable promotion approved, publication pending |
+| 105 | Bluetooth lyrics timing profiles; two-device phone acceptance and Force stop persistence; Stable publication workflow succeeded |
+| 106 | Lyrics offset Reset dialogs; Default and Q30 inheritance phone-verified; Stable promotion approved, publication pending |
 
 Repeat One / manual Next — phone-verified 2026-11-28: the current song repeats normally; manually pressing Next advances to the next track and disables Repeat One. No fix required.
 
@@ -206,4 +215,4 @@ Branch cleanup is a separate maintenance task; check for unique commits and pres
 
 ## Next checkpoint
 
-Stable 105 promotion approved on 2026-12-04; verify signed publication. Next independent task: Previous button investigation and fix, then per-song lyrics offset, Ko-fi/About and Backup/Restore. Active stabilization phase ended on 2026-12-03. Capture App Log if playback errors recur; defer progressive refill, missing videoDetails fallback and controlled final measurements until justified by actual usage or evidence. Leave cache unchanged unless a demonstrated regression requires it.
+Stable 106 promotion approved on 2026-12-04; verify signed publication. Next independent task: Previous button investigation and fix, then per-song lyrics offset, Ko-fi/About and Backup/Restore. Active stabilization phase ended on 2026-12-03. Capture App Log if playback errors recur; defer progressive refill, missing videoDetails fallback and controlled final measurements until justified by actual usage or evidence. Leave cache unchanged unless a demonstrated regression requires it.
