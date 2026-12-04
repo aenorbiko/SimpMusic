@@ -352,7 +352,7 @@ import simpmusic.composeapp.generated.resources.lyrics_offset
 import simpmusic.composeapp.generated.resources.lyrics_offset_default
 import simpmusic.composeapp.generated.resources.lyrics_offset_bluetooth
 import simpmusic.composeapp.generated.resources.lyrics_offset_bluetooth_inherited
-import simpmusic.composeapp.generated.resources.lyrics_offset_use_default
+import simpmusic.composeapp.generated.resources.lyrics_offset_reset
 import simpmusic.composeapp.generated.resources.lyrics_offset_invalid
 import simpmusic.composeapp.generated.resources.lyrics_offset_message
 import simpmusic.composeapp.generated.resources.lyrics_offset_value
@@ -1856,7 +1856,9 @@ fun SettingScreen(
                     onClick = {
                         viewModel.setAlertData(
                             SettingAlertState(
-                                title = runBlocking { getString(Res.string.lyrics_offset) },
+                                title = runBlocking {
+                                    getString(if (lyricsOutput.deviceName != null) Res.string.lyrics_offset_default else Res.string.lyrics_offset)
+                                },
                                 // The dialog renders its text field INSIDE the `message != null`
                                 // branch, so a state carrying a textField and no message opens an
                                 // empty box with no error anywhere.
@@ -1881,6 +1883,9 @@ fun SettingScreen(
                                             ?.let { viewModel.setLyricsOffsetMs(it) }
                                     },
                                 dismiss = runBlocking { getString(Res.string.cancel) },
+                                reset = if (lyricsOffsetMs != 0) {
+                                    runBlocking { getString(Res.string.lyrics_offset_reset) } to { viewModel.setLyricsOffsetMs(0) }
+                                } else null,
                             ),
                         )
                     },
@@ -1914,17 +1919,13 @@ fun SettingScreen(
                                         state.textField?.value?.trim()?.toIntOrNull()?.let(lyricsOutput.updateOffset)
                                     },
                                     dismiss = runBlocking { getString(Res.string.cancel) },
+                                    reset = if (lyricsOutput.hasOverride) {
+                                        runBlocking { getString(Res.string.lyrics_offset_reset) } to lyricsOutput.resetToDefault
+                                    } else null,
                                 ),
                             )
                         },
                     )
-                    if (lyricsOutput.hasOverride) {
-                        SettingItem(
-                            title = stringResource(Res.string.lyrics_offset_use_default),
-                            subtitle = deviceName,
-                            onClick = lyricsOutput.resetToDefault,
-                        )
-                    }
                 }
 
                 SettingItem(
@@ -3565,12 +3566,25 @@ fun SettingScreen(
                 }
             },
             dismissButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.setAlertData(null)
-                    },
-                ) {
-                    Text(text = alertState.dismiss)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    alertState.reset?.let { (label, action) ->
+                        TextButton(
+                            onClick = {
+                                action()
+                                viewModel.setAlertData(null)
+                            },
+                        ) {
+                            Text(text = label, color = MaterialTheme.colorScheme.primary)
+                        }
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    TextButton(
+                        onClick = {
+                            viewModel.setAlertData(null)
+                        },
+                    ) {
+                        Text(text = alertState.dismiss)
+                    }
                 }
             },
         )
