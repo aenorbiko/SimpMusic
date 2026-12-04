@@ -23,6 +23,20 @@ The recommendation engine is a practical approximation based on YouTube Music's 
 
 ## Stable releases
 
+### Android build 105 — Bluetooth lyrics timing profiles (2026-12-04)
+
+**What's new**
+
+- Remember lyrics timing separately for each Bluetooth audio device.
+- Set a default offset and individual device offsets in Settings.
+
+**Technical details**
+
+- Keep the existing global lyrics offset as the default. Use an independent stored offset for the selected Bluetooth media output when one is configured, otherwise inherit the default. Do not sum the device and default offsets.
+- Share event-driven media-route monitoring across lyric surfaces and Settings. Prefer stable device addresses; use product names as a best-effort fallback when no usable address is exposed. No new Bluetooth permission prompts, scans, periodic polling, or network requests.
+- Store device offsets in the existing settings DataStore, already included in backups. Retain global and device offset editing and device reset to default in Settings; current lyric-panel adjustment still edits the active device/default offset. Per-song correction and Previous behavior are independent follow-up tasks.
+- Signed Bluetooth Lyrics Lab build 104, revision 47091063976, commit 5f47fdc9, passed CI. Phone acceptance on 2026-12-04: Hands Free System and B8 recognized independently; default 0 ms, car +650 ms, B8 +2000 ms. First connection to B8 inherited the default, then its own value was set; disconnect returned to 0 ms and reconnect restored +2000 ms in Settings and player. Reconnecting the car restored +650 ms in both. Player adjustments updated Settings without changing the default. Fullscreen adjustment from +650 to +200 ms appeared in normal lyrics on return. User confirmed persistence after Force stop for one device. User approved Stable promotion on 2026-12-04. Simultaneous connected-device route switching, backup/restore round-trip, and older Android routes were not separately phone-tested; name fallback may not distinguish identical device names. Current lyric-panel Reset sets the active offset to zero; changing controls to song-specific correction is a separate approved feature.
+
 ### Android build 104 — More varied and reliable Enhanced recommendations (2026-12-03)
 
 **What's new**
