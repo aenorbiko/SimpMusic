@@ -1,0 +1,33 @@
+name: SimpMusic Navigation Fix Lab ARM64 APK
+on:
+  push:
+    branches: [fix/navigation-single-owner]
+  workflow_dispatch:
+    inputs:
+      clean_build:
+        description: Build without restored Gradle caches
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: enhanced-navigation-fix-latest-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-debug:
+    uses: ./.github/workflows/enhanced-lab-build.yml
+    with:
+      channel: Navigation Fix Lab
+      lab_property: simpmusicSharedLabExperimental
+      expected_package: com.maxrave.simpmusic.dev.startradio
+      release_tag: enhanced-navigation-fix-latest
+      asset_name: SimpMusic-Navigation-Fix-arm64.apk
+      expected_branch: fix/navigation-single-owner
+      clean_build: ${{ inputs.clean_build == true }}
+      publish: true
+      shared_update: true
+      whats_new: |
+        - Handle external Previous and Next commands once, using the existing playback handler.
+        - Keep temporary navigation diagnostics for verification.
+    secrets:
+      signing_bundle: ${{ secrets.SIMP_SIGNING_BUNDLE }}

@@ -386,4 +386,7 @@ apply_start_radio_patch(ROOT)
 from apply_previous_diagnostics_patch import apply_previous_diagnostics_patch
 apply_previous_diagnostics_patch(edit)
 
+from apply_navigation_single_owner_patch import apply_navigation_single_owner_patch
+apply_navigation_single_owner_patch(edit)
+
 print("Applied YouTube notification like, three-state shuffle and separated sparkle glyph")
