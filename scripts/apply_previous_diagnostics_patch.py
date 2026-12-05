@@ -28,14 +28,14 @@ def apply_previous_diagnostics_patch(edit):
          "    override fun seekToNextMediaItem() {\n        val nav = playlistNavigationProvider",
          "    override fun seekToNextMediaItem() {\n        Logger.i(\"PreviousTrace\", \"forwarding seekToNextMediaItem\")\n        val nav = playlistNavigationProvider")
     edit("data/src/androidMain/kotlin/com/maxrave/data/mediaservice/MediaServiceHandlerImpl.kt",
-         "            PlayerEvent.Previous -> {\n                resetCrossfade()",
-         "            PlayerEvent.Previous -> {\n                Logger.i(\"PreviousTrace\", \"handler Previous id=${player.currentMediaItem?.mediaId} index=${player.currentMediaItemIndex} posMs=${player.currentPosition}\")\n                resetCrossfade()")
+         "            PlayerEvent.Previous -> {\n                startRadioRequestRevision.incrementAndGet()\n                resetCrossfade()",
+         "            PlayerEvent.Previous -> {\n                startRadioRequestRevision.incrementAndGet()\n                Logger.i(\"PreviousTrace\", \"handler Previous id=${player.currentMediaItem?.mediaId} index=${player.currentMediaItemIndex} posMs=${player.currentPosition}\")\n                resetCrossfade()")
     edit("data/src/androidMain/kotlin/com/maxrave/data/mediaservice/MediaServiceHandlerImpl.kt",
-         "            PlayerEvent.SkipToPrevious -> {\n                resetCrossfade()",
-         "            PlayerEvent.SkipToPrevious -> {\n                Logger.i(\"PreviousTrace\", \"handler SkipToPrevious id=${player.currentMediaItem?.mediaId} index=${player.currentMediaItemIndex} posMs=${player.currentPosition}\")\n                resetCrossfade()")
+         "            PlayerEvent.SkipToPrevious -> {\n                startRadioRequestRevision.incrementAndGet()\n                resetCrossfade()",
+         "            PlayerEvent.SkipToPrevious -> {\n                startRadioRequestRevision.incrementAndGet()\n                Logger.i(\"PreviousTrace\", \"handler SkipToPrevious id=${player.currentMediaItem?.mediaId} index=${player.currentMediaItemIndex} posMs=${player.currentPosition}\")\n                resetCrossfade()")
     edit("data/src/androidMain/kotlin/com/maxrave/data/mediaservice/MediaServiceHandlerImpl.kt",
-         "            PlayerEvent.Next -> {\n                resetCrossfade()",
-         "            PlayerEvent.Next -> {\n                Logger.i(\"PreviousTrace\", \"handler Next id=${player.currentMediaItem?.mediaId} index=${player.currentMediaItemIndex} posMs=${player.currentPosition}\")\n                resetCrossfade()")
+         "            PlayerEvent.Next -> {\n                startRadioRequestRevision.incrementAndGet()\n                resetCrossfade()",
+         "            PlayerEvent.Next -> {\n                startRadioRequestRevision.incrementAndGet()\n                Logger.i(\"PreviousTrace\", \"handler Next id=${player.currentMediaItem?.mediaId} index=${player.currentMediaItemIndex} posMs=${player.currentPosition}\")\n                resetCrossfade()")
     edit("media/media3/src/main/java/com/maxrave/media3/exoplayer/CrossfadeExoPlayerAdapter.kt",
          "import com.maxrave.domain.data.player.GenericMediaItem\n",
          "import com.maxrave.domain.data.player.GenericMediaItem\nimport com.maxrave.domain.data.player.EnhancedMediaBridge\n")
