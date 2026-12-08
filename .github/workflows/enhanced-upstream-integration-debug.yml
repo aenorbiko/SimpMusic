@@ -11,7 +11,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: enhanced-upstream-2.7.0-lab-latest-${{ github.ref }}
+  group: enhanced-upstream-2-7-0-lab-latest-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build-debug:
@@ -20,8 +20,8 @@ jobs:
       channel: Upstream 2.7.0 Lab
       lab_property: simpmusicSharedLabExperimental
       expected_package: com.maxrave.simpmusic.dev.startradio
-      release_tag: enhanced-upstream-2.7.0-lab-latest
-      asset_name: SimpMusic-Upstream-2.7.0-Lab-arm64.apk
+      release_tag: enhanced-upstream-2-7-0-lab-latest
+      asset_name: SimpMusic-Upstream-2-7-0-Lab-arm64.apk
       expected_branch: integration/upstream-2.7.0
       clean_build: ${{ inputs.clean_build == true }}
       publish: true
