@@ -23,6 +23,18 @@ The recommendation engine is a practical approximation based on YouTube Music's 
 
 ## Stable releases
 
+### Android build 107 — Navigation fix (2026-12-08)
+
+**What's new**
+
+- Fixed Previous and Next from Bluetooth, car controls and other external media controllers.
+- Prevented duplicate track navigation commands.
+
+**Technical details**
+
+- Backport upstream core single-owner navigation (0ff232e28), preserving explicit Next cancellation of Repeat One and the existing Previous threshold and queue behavior. Temporary Lab traces are excluded from Stable.
+- Navigation Fix Lab commit c80df0ee, signed CI 47468723640 passed. Log on 2026-12-08 confirmed 12 Next and 6 Previous commands, with correct behavior; three days of use without reported problems. Chromecast navigation was not separately tested. Stable promotion approved on 2026-12-08.
+
 ### Android build 106 — Lyrics offset reset (2026-12-05)
 
 **What's new**
