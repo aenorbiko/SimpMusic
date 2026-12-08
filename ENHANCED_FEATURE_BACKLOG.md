@@ -1,8 +1,8 @@
 # SimpMusic Enhanced — current feature backlog
 
-Last reviewed: 2026-12-05 (Australia/Brisbane).
+Last reviewed: 2026-12-08 (Australia/Brisbane).
 
-**Release checkpoint: Android build 106 (Lyrics offset reset) — Lab accepted and user approved Stable promotion on 2026-12-04; Stable 106 publication to be verified separately.** Stable 105 signed CI 47232982116 completed successfully (d1ae9ae0); installation not separately confirmed.
+**Release checkpoint: Android build 107 (Navigation fix) — Lab accepted, Stable promotion approved on 2026-12-08; signed publication pending.**
 
 - [Download Stable APK](https://github.com/aenorbiko/SimpMusic/releases/download/enhanced-latest/SimpMusic-Enhanced-arm64.apk)
 - [Release history and technical notes](CHANGELOG.md)
@@ -99,7 +99,7 @@ The existing prefetch begins with up to 14 remaining tracks. Revisit if rapid sk
 
 ## Practical feature candidates and deferred work (retain existing scope)
 
-Bluetooth Lyrics and the reset-dialog follow-up accepted on 2026-12-04. Next: Previous button bug, individual per-song lyrics offset, Ko-fi/About, then Backup/Restore review, in separate branches. Chromecast initial playback confirmed in Lab; investigate the separate background interruption only on recurrence.
+Bluetooth Lyrics and the reset-dialog follow-up accepted on 2026-12-04. Next: upstream integration, then individual per-song lyrics offset, Ko-fi/About and Backup/Restore review, in separate branches. Chromecast initial playback confirmed in Lab; investigate the separate background interruption only on recurrence.
 
 ### Bluetooth device-specific Lyrics Offset — Lab accepted; Stable 105 promotion approved
 
@@ -115,9 +115,10 @@ Bluetooth Lyrics and the reset-dialog follow-up accepted on 2026-12-04. Next: Pr
 - [x] Signed Lyrics Offset Reset Lab build 105 r47243961739 (997ca789), PR #40, passed CI. Phone acceptance on 2026-12-04: Default +5 to 0; Q30 explicit +50 to inherited +5; player +50 to +5; no Reset after reopening the inherited device dialog; Default reset to 0 updated inherited Q30 and player to 0. Other devices and Cancel not separately phone-tested. User explicitly approved Stable 106 on 2026-12-04.
 - [ ] Verify signed Stable 106 publication and installation.
 
-### Previous button — next, separate bug fix
+### Previous and Next — Lab accepted; Stable 107 promotion approved
 
-- [ ] Branch `fix/previous-button` from the latest Stable. User reproduced in the car: play an ordinary source song or an Enhanced recommendation, seek to the middle, wait briefly, press Previous. Ordinary song restarts; Enhanced recommendation jumps to the previous song. Both should follow the same original navigation rule (position greater than three seconds restarts the current song; within three seconds selects the previous song when available). Investigate actual dispatch paths and seek state before changing code. Possible double dispatch is a hypothesis, not established. Preserve app, notification and Bluetooth navigation, queue order, current playback and Enhanced behavior.
+- [x] Navigation Fix Lab (`fix/navigation-single-owner`, c80df0ee, CI 47468723640) confirmed single-owner external navigation: 12 Next and 6 Previous in the December 8 log, three days without reported issues. Stable promotion approved; Chromecast navigation not separately tested.
+- [ ] Verify signed Stable 107 publication.
 
 ### Individual song lyrics offset — separate agreed feature
 
@@ -147,7 +148,7 @@ Bluetooth Lyrics and the reset-dialog follow-up accepted on 2026-12-04. Next: Pr
 - [ ] Review release packaging for other CPU architectures and public distribution; keep ARM64-only development builds for now.
 - [ ] Consider immutable versioned release tags and a verified update manifest if useful. Current stable-only updater works.
 
-### Upstream integration — later, independent
+### Upstream integration — next priority, independent
 
 - [ ] Compare new official SimpMusic releases and pinned `core` submodule against our latest Stable. Adopt needed fixes selectively; do not overwrite Enhanced or automatically merge upstream.
 - [ ] Use a dedicated integration branch and Lab, regression tests and phone acceptance, then explicit approval. Preserve account, playlists, queue, lyrics, Radio, notifications and Enhanced behavior.
@@ -215,4 +216,4 @@ Branch cleanup is a separate maintenance task; check for unique commits and pres
 
 ## Next checkpoint
 
-Stable 106 promotion approved on 2026-12-04; verify signed publication. Next independent task: Previous button investigation and fix, then per-song lyrics offset, Ko-fi/About and Backup/Restore. Active stabilization phase ended on 2026-12-03. Capture App Log if playback errors recur; defer progressive refill, missing videoDetails fallback and controlled final measurements until justified by actual usage or evidence. Leave cache unchanged unless a demonstrated regression requires it.
+Stable 107 promotion approved on 2026-12-08; verify signed publication. Next independent task: upstream integration, then per-song lyrics offset, Ko-fi/About and Backup/Restore. Active stabilization phase ended on 2026-12-03. Capture App Log if playback errors recur; defer progressive refill, missing videoDetails fallback and controlled final measurements until justified by actual usage or evidence. Leave cache unchanged unless a demonstrated regression requires it.

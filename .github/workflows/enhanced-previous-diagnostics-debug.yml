@@ -1,0 +1,32 @@
+name: SimpMusic Previous Diagnostics Lab ARM64 APK
+on:
+  push:
+    branches: [diagnostics/previous-button]
+  workflow_dispatch:
+    inputs:
+      clean_build:
+        description: Build without restored Gradle caches
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: enhanced-previous-diagnostics-latest-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-debug:
+    uses: ./.github/workflows/enhanced-lab-build.yml
+    with:
+      channel: Previous Diagnostics Lab
+      lab_property: simpmusicSharedLabExperimental
+      expected_package: com.maxrave.simpmusic.dev.startradio
+      release_tag: enhanced-previous-diagnostics-latest
+      asset_name: SimpMusic-Previous-Diagnostics-arm64.apk
+      expected_branch: diagnostics/previous-button
+      clean_build: ${{ inputs.clean_build == true }}
+      publish: true
+      shared_update: true
+      whats_new: |
+        - Log Previous and Next command paths for diagnosis without changing playback.
+    secrets:
+      signing_bundle: ${{ secrets.SIMP_SIGNING_BUNDLE }}

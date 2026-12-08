@@ -383,4 +383,7 @@ queue_target.write_text(queue_helper.read_text())
 from apply_start_radio_patch import apply_start_radio_patch
 apply_start_radio_patch(ROOT)
 
+from apply_navigation_single_owner_patch import apply_navigation_single_owner_patch
+apply_navigation_single_owner_patch(edit)
+
 print("Applied YouTube notification like, three-state shuffle and separated sparkle glyph")
