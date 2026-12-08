@@ -1,7 +1,16 @@
-"""Backport upstream navigation ownership only; no queue or position changes."""
-
-
+"""Preserve Enhanced Repeat One cancellation on upstream single-owner navigation."""
 def apply_navigation_single_owner_patch(edit):
     edit("media/media3/src/main/java/com/maxrave/media3/service/callback/SimpleMediaSessionCallback.kt",
-         "        scope.launch {\n            when (playerCommand) {\n                COMMAND_SEEK_TO_NEXT -> {\n                    // Android notification, Bluetooth and other Media3 controllers\n                    // also cancel Repeat One on an explicit Next press.\n                    if (session.player.repeatMode == ExoPlayer.REPEAT_MODE_ONE) {\n                        session.player.repeatMode = ExoPlayer.REPEAT_MODE_OFF\n                    }\n                    mediaPlayerHandler.onPlayerEvent(PlayerEvent.Next)\n                }\n                COMMAND_SEEK_TO_PREVIOUS -> {\n                    mediaPlayerHandler.onPlayerEvent(PlayerEvent.Previous)\n                }\n                COMMAND_GET_TIMELINE -> {\n                }\n            }\n        }\n        return super.onPlayerCommandRequest(session, controller, playerCommand)",
-         "        // Backport the upstream single-owner navigation fix (core 0ff232e28).\n        // The handler owns the full local queue, including during Cast; Media3 must not\n        // dispatch the same command to its session player again.\n        val event =\n            when (playerCommand) {\n                COMMAND_SEEK_TO_NEXT, Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM -> PlayerEvent.Next\n                COMMAND_SEEK_TO_PREVIOUS -> PlayerEvent.Previous\n                Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM -> PlayerEvent.SkipToPrevious\n                else -> null\n            }\n        if (event != null) {\n            scope.launch {\n                // Preserve Enhanced's existing session-level Repeat One cancellation for Next.\n                if (event == PlayerEvent.Next && session.player.repeatMode == ExoPlayer.REPEAT_MODE_ONE) {\n                    session.player.repeatMode = ExoPlayer.REPEAT_MODE_OFF\n                }\n                mediaPlayerHandler.onPlayerEvent(event)\n            }\n            return SessionResult.RESULT_INFO_SKIPPED\n        }\n        return super.onPlayerCommandRequest(session, controller, playerCommand)")
+         """        if (event != null) {
+            scope.launch { mediaPlayerHandler.onPlayerEvent(event) }
+            return SessionResult.RESULT_INFO_SKIPPED
+        }""",
+         """        if (event != null) {
+            scope.launch {
+                if (event == PlayerEvent.Next && session.player.repeatMode == ExoPlayer.REPEAT_MODE_ONE) {
+                    session.player.repeatMode = ExoPlayer.REPEAT_MODE_OFF
+                }
+                mediaPlayerHandler.onPlayerEvent(event)
+            }
+            return SessionResult.RESULT_INFO_SKIPPED
+        }""")

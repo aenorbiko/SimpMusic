@@ -2,7 +2,7 @@
 
 SimpMusic Enhanced is a community fork of [the original SimpMusic](https://github.com/maxrave-dev/SimpMusic). It keeps the original music player and adds an optional **Enhanced 2+1** listening mode, improvements to the player and notifications, and other usability changes.
 
-**This is the changelog for the Enhanced fork**, not the upstream SimpMusic release history. Changes below are listed by *our Android build number and build label*, not only by upstream's `2.5.0` version name. Each new stable build should get a new entry here.
+**This is the changelog for the Enhanced fork**, not the upstream SimpMusic release history. Changes below are listed by *our Android build number and build label*, not only by upstream's version name. Each new stable build should get a new entry here.
 
 **Latest stable APK:** [Download SimpMusic Enhanced](https://github.com/aenorbiko/SimpMusic/releases/download/enhanced-latest/SimpMusic-Enhanced-arm64.apk)  
 **Source:** [aenorbiko/SimpMusic](https://github.com/aenorbiko/SimpMusic)  
@@ -20,6 +20,21 @@ SimpMusic Enhanced is a community fork of [the original SimpMusic](https://githu
 - **Clear build identity:** app name `SimpMusic Enhanced`, plus channel and short Git commit ID in queue screenshots.
 
 The recommendation engine is a practical approximation based on YouTube Music's per-song radio results, **not** an official YouTube Music API that accepts two songs together. It requires connectivity and available radio results; occasionally a pair may have no usable recommendation.
+
+## Upstream integration Lab (not Stable)
+
+### Android build 108 — Upstream 2.7.0 Integration Lab (2026-12-08)
+
+**What's new**
+
+- Integrates official SimpMusic 2.7.0 and its pinned Core.
+- Preserves Enhanced controls, queue and separate update channels for regression testing.
+- The official Core now contains single-owner Next/Previous navigation.
+
+**Technical details**
+
+- Upstream app: 30a8614ab5849f0d7f33b29b8292c04a532d5898; Core: 36db877b583bd262f70d716bb5db81366c9dd256.
+- Stable 107 remains unchanged; this Lab requires signed CI and phone acceptance before any Stable promotion.
 
 ## Stable releases
 

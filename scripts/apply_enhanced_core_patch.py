@@ -211,18 +211,6 @@ callback="media/media3/src/main/java/com/maxrave/media3/service/callback/SimpleM
 edit(callback,"import com.maxrave.domain.mediaservice.handler.MediaPlayerHandler\n",
      "import com.maxrave.domain.mediaservice.handler.MediaPlayerHandler\nimport com.maxrave.domain.data.player.EnhancedMediaBridge\n")
 edit(callback,
-"""                COMMAND_SEEK_TO_NEXT -> {
-                    mediaPlayerHandler.onPlayerEvent(PlayerEvent.Next)
-                }""",
-"""                COMMAND_SEEK_TO_NEXT -> {
-                    // Android notification, Bluetooth and other Media3 controllers
-                    // also cancel Repeat One on an explicit Next press.
-                    if (session.player.repeatMode == ExoPlayer.REPEAT_MODE_ONE) {
-                        session.player.repeatMode = ExoPlayer.REPEAT_MODE_OFF
-                    }
-                    mediaPlayerHandler.onPlayerEvent(PlayerEvent.Next)
-                }""")
-edit(callback,
 """            MEDIA_CUSTOM_COMMAND.REPEAT -> {
                 session.player.repeatMode =
                     when (session.player.repeatMode) {
