@@ -9,7 +9,6 @@ changelog = (root / "CHANGELOG.md").read_text()
 gradle = (root / "gradle/libs.versions.toml").read_text()
 settings = (root / "composeApp/src/commonMain/kotlin/com/maxrave/simpmusic/ui/screen/home/SettingScreen.kt").read_text()
 release = (root / ".github/workflows/enhanced-shuffle-debug.yml").read_text()
-cleanup = (root / ".github/workflows/cleanup-merged-branches.yml").read_text()
 
 match = re.search(r'^version-code = "(\d+)"$', gradle, re.MULTILINE)
 assert match, "Missing Android versionCode"
@@ -43,8 +42,12 @@ assert "What's new in SimpMusic Enhanced" in settings, "What's New must be visib
 assert 'uriHandler.openUri("https://github.com/aenorbiko/SimpMusic/blob/main/CHANGELOG.md")' in settings
 assert 'CHANGELOG_URL="https://github.com/' in release
 assert 'RELEASE_NOTES=' in release
-assert "pull_request_target:" in cleanup
-assert "github.event.pull_request.merged == true" in cleanup
-assert "github.event.pull_request.head.repo.full_name == github.repository" in cleanup
-assert "compare/main..." in cleanup, "Never delete branches without checking for unique commits"
-print(f"PASS: build {version} has public changelog, Settings link, Release notes and safe branch cleanup")
+# Public fork must not use privileged PR-target triggers or resurrect the retired jobs.
+workflows = root / ".github/workflows"
+for filename in ("cleanup-merged-branches.yml", "pr-triage.yml"):
+    assert not (workflows / filename).exists(), f"Retired workflow restored: {filename}"
+for workflow in workflows.glob("*.y*ml"):
+    source = workflow.read_text()
+    assert not re.search(r"(?m)^\s*pull_request_target\s*:", source), f"Prohibited PR-target trigger in {workflow}"
+    assert "BLOCK_USERS_TOKEN" not in source, f"Account-scoped block token in {workflow}"
+print(f"PASS: build {version} has public changelog, Settings link, Release notes and safe workflow policy")
