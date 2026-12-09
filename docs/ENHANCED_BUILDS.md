@@ -25,3 +25,13 @@ The workflow validation caller runs one signed build and the full test suite wit
 A Stable release still requires a new versionCode, matching changelog entry, and explicit approval after any user-visible changes have been tested. Never use a manual Stable dispatch from a Lab branch.
 
 The old `enhanced-lab-latest` tag belongs to a historical radio-cache experiment and must not be reused or modified.
+
+## Public repository workflow policy
+
+Do not use `pull_request_target` in this fork. The retired PR triage and merged-branch
+cleanup workflows were not part of APK release or testing. Review external PRs manually;
+retain historical Lab branches and delete an individual merged feature branch only after
+checking that it has no unique commits. Do not configure an account-wide blocking token.
+The one-time workflow-only security cleanup uses `[skip ci]` to avoid publishing a new
+APK; Stable and Lab build numbers remain unchanged. Normal application changes still
+require the usual versionCode, changelog, signing and user approval rules.
