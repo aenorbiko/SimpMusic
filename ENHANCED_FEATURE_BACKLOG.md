@@ -1,8 +1,8 @@
 # SimpMusic Enhanced — current feature backlog
 
-Last reviewed: 2026-12-08 (Australia/Brisbane).
+Last reviewed: 2026-12-13 (Australia/Brisbane).
 
-**Release checkpoint: Android build 107 (Navigation fix) — Lab accepted, Stable promotion approved on 2026-12-08; signed publication pending.**
+**Release checkpoint: Android build 109 (SimpMusic 2.7.0 integration) — Lab 108 accepted, Stable promotion approved on 2026-12-13; signed Stable publication pending.**
 
 - [Download Stable APK](https://github.com/aenorbiko/SimpMusic/releases/download/enhanced-latest/SimpMusic-Enhanced-arm64.apk)
 - [Release history and technical notes](CHANGELOG.md)
@@ -75,7 +75,8 @@ On 2026-11-28 the user prioritized statistics writes, session storage, cache mem
 ### 8. Playback errors — investigate on recurrence using App Log
 
 Capture App Log when the next playback failure occurs, before restarting if practicable. Determine the actual failure and scope from that evidence; do not modify the playback or authentication pipeline speculatively.
-- [ ] Distinguish connectivity, actual timeout, sign-in required, private/unavailable recording, metadata failure and unknown playback errors; do not invent causes. Keep technical details in App Log.
+- [ ] Distinguish connectivity, actual timeout, sign-in required, private/unavailable recording, metadata failure and unknown playback errors; do not invent causes. Keep technical details in App Log. On 2026-12-13 user reported Fever (Daniel Ash), ERROR_CODE_IO_UNSPECIFIED at 00:00 with playback stopping. Capture App Log on recurrence; investigate bounded retry/skip of unavailable tracks without cycling the entire queue when offline. No confirmed root cause or fix yet.
+- [ ] User recalled a recommendation already present in Liked under another recording ID. Existing strict title+artist deduplication preserves remix/version distinctions; collect both recordings before adjusting it. No confirmed reproducible example yet.
 - [ ] Investigate unexpected loss of playback notification and process restart observed during 60-minute Cache Memory phone test. User thinks music had been playing; no crash/OS termination evidence yet.
 - [ ] Investigate legitimate support for authenticated personal uploads (not yet confirmed). Stable 95 without Enhanced failed on a recording that official YouTube Music played while anonymous YouTube reported private; App Log showed LOGIN_REQUIRED and No URL found. Do not change extraction or authorization until the supported mechanism is established.
 
@@ -99,7 +100,7 @@ The existing prefetch begins with up to 14 remaining tracks. Revisit if rapid sk
 
 ## Practical feature candidates and deferred work (retain existing scope)
 
-Bluetooth Lyrics and the reset-dialog follow-up accepted on 2026-12-04. Next: upstream integration, then individual per-song lyrics offset, Ko-fi/About and Backup/Restore review, in separate branches. Chromecast initial playback confirmed in Lab; investigate the separate background interruption only on recurrence.
+Bluetooth Lyrics and the reset-dialog follow-up accepted on 2026-12-04. Next after upstream integration: Sleep Timer, Home Assistant, upstream release monitoring, then remaining independent tasks. Chromecast initial playback confirmed in Lab; investigate the separate background interruption only on recurrence.
 
 ### Bluetooth device-specific Lyrics Offset — Lab accepted; Stable 105 promotion approved
 
@@ -118,7 +119,7 @@ Bluetooth Lyrics and the reset-dialog follow-up accepted on 2026-12-04. Next: up
 ### Previous and Next — Lab accepted; Stable 107 promotion approved
 
 - [x] Navigation Fix Lab (`fix/navigation-single-owner`, c80df0ee, CI 47468723640) confirmed single-owner external navigation: 12 Next and 6 Previous in the December 8 log, three days without reported issues. Stable promotion approved; Chromecast navigation not separately tested.
-- [ ] Verify signed Stable 107 publication.
+- [x] Signed Stable 107 publication verified (6bd34e9a, CI 48019573963).
 
 ### Individual song lyrics offset — separate agreed feature
 
@@ -148,7 +149,17 @@ Bluetooth Lyrics and the reset-dialog follow-up accepted on 2026-12-04. Next: up
 - [ ] Review release packaging for other CPU architectures and public distribution; keep ARM64-only development builds for now.
 - [ ] Consider immutable versioned release tags and a verified update manifest if useful. Current stable-only updater works.
 
-### Upstream integration — next priority, independent
+### Sleep Timer — next priority after Stable 109
+
+- [ ] Add Finish current song to the existing duration Sleep Timer, preserving the old behavior when off. At expiry do not start the next song automatically; manual Next after expiry selects a new song to finish, including repeated Next. Handle pause, seek, repeat, crossfade and cancellation without changing ordinary playback.
+- [ ] Cancel the timer on a newly connected Bluetooth audio device during countdown or waiting for song end; non-audio Bluetooth devices do not cancel it. Reuse existing route monitoring where practical.
+- [ ] Separate Home Assistant integration after timer acceptance: opt-in authenticated Android Intent to start a fresh Enhanced 2+1 session from shuffled current Liked Songs and set a 15-minute Finish current song timer; separate stop command. Test cold/background/locked-screen operation subject to Android restrictions; speaker routing is separate. No changes to recommendation algorithm, statistics, Bluetooth autoplay or ordinary playback.
+
+### Upstream integration — 2.7.0 accepted; future monitoring after Sleep Timer / Home Assistant
+
+- [x] Official app 2.7.0 and pinned Core integrated in Lab 108; signed CI 48033143484 passed. User confirmed queue restore/refill, Like synchronization, regular Shuffle, lyrics controls, Bluetooth Previous and Bluetooth offset. Chromecast not retested. Stable 109 approved 2026-12-13.
+- [ ] Verify Stable 109 signed publication.
+- [ ] Set up lightweight monitoring of official stable upstream releases, without automatic merge or APK builds.
 
 - [ ] Compare new official SimpMusic releases and pinned `core` submodule against our latest Stable. Adopt needed fixes selectively; do not overwrite Enhanced or automatically merge upstream.
 - [ ] Use a dedicated integration branch and Lab, regression tests and phone acceptance, then explicit approval. Preserve account, playlists, queue, lyrics, Radio, notifications and Enhanced behavior.
@@ -183,7 +194,9 @@ See [CHANGELOG.md](CHANGELOG.md) for precise build history and evidence.
 | 103 | External song links and stale-response guards; Lab accepted with two manual race cases untested; Stable publication verified |
 | 104 | Radio fallback and Random Top 4; 77/77 recommendations committed in phone test; Stable publication verified |
 | 105 | Bluetooth lyrics timing profiles; two-device phone acceptance and Force stop persistence; Stable publication workflow succeeded |
-| 106 | Lyrics offset Reset dialogs; Default and Q30 inheritance phone-verified; Stable promotion approved, publication pending |
+| 106 | Lyrics offset Reset dialogs; Default and Q30 inheritance phone-verified; Stable promotion approved |
+| 107 | Single-owner media navigation; signed Stable CI 48019573963 passed and publication verified |
+| 108 (Lab) / 109 (Stable) | Official SimpMusic 2.7.0 integration; Lab 108 accepted, Stable 109 approved; publication pending |
 
 Repeat One / manual Next — phone-verified 2026-11-28: the current song repeats normally; manually pressing Next advances to the next track and disables Repeat One. No fix required.
 
@@ -216,4 +229,4 @@ Branch cleanup is a separate maintenance task; check for unique commits and pres
 
 ## Next checkpoint
 
-Stable 107 promotion approved on 2026-12-08; verify signed publication. Next independent task: upstream integration, then per-song lyrics offset, Ko-fi/About and Backup/Restore. Active stabilization phase ended on 2026-12-03. Capture App Log if playback errors recur; defer progressive refill, missing videoDetails fallback and controlled final measurements until justified by actual usage or evidence. Leave cache unchanged unless a demonstrated regression requires it.
+Stable 109 promotion approved on 2026-12-13. Verify signed publication, then implement Sleep Timer in its own Lab, followed by Home Assistant integration and lightweight upstream release monitoring. Playback error handling and per-song lyrics offset, Ko-fi/About and Backup/Restore remain independent tasks. Capture App Log when playback errors recur; defer speculative optimization.

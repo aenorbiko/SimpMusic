@@ -2,7 +2,7 @@
 
 SimpMusic Enhanced is a community fork of [the original SimpMusic](https://github.com/maxrave-dev/SimpMusic). It keeps the original music player and adds an optional **Enhanced 2+1** listening mode, improvements to the player and notifications, and other usability changes.
 
-**This is the changelog for the Enhanced fork**, not the upstream SimpMusic release history. Changes below are listed by *our Android build number and build label*, not only by upstream's `2.5.0` version name. Each new stable build should get a new entry here.
+**This is the changelog for the Enhanced fork**, not the upstream SimpMusic release history. Changes below are listed by *our Android build number and build label*, not only by upstream's version name. Each new stable build should get a new entry here.
 
 **Latest stable APK:** [Download SimpMusic Enhanced](https://github.com/aenorbiko/SimpMusic/releases/download/enhanced-latest/SimpMusic-Enhanced-arm64.apk)  
 **Source:** [aenorbiko/SimpMusic](https://github.com/aenorbiko/SimpMusic)  
@@ -21,7 +21,35 @@ SimpMusic Enhanced is a community fork of [the original SimpMusic](https://githu
 
 The recommendation engine is a practical approximation based on YouTube Music's per-song radio results, **not** an official YouTube Music API that accepts two songs together. It requires connectivity and available radio results; occasionally a pair may have no usable recommendation.
 
+## Upstream integration Lab (not Stable)
+
+### Android build 108 — Upstream 2.7.0 Integration Lab (2026-12-08)
+
+**What's new**
+
+- Integrates official SimpMusic 2.7.0 and its pinned Core.
+- Preserves Enhanced controls, queue and separate update channels for regression testing.
+- The official Core now contains single-owner Next/Previous navigation.
+
+**Technical details**
+
+- Upstream app: 30a8614ab5849f0d7f33b29b8292c04a532d5898; Core: 36db877b583bd262f70d716bb5db81366c9dd256.
+- Signed Lab CI 48033143484 passed; phone acceptance and Stable promotion approved on 2026-12-13.
+
 ## Stable releases
+
+### Android build 109 — SimpMusic 2.7.0 integration (2026-12-13)
+
+**What's new**
+
+- Updated to official SimpMusic 2.7.0.
+- Integrated the upstream player and navigation improvements into Enhanced.
+
+**Technical details**
+
+- Based on Integration Lab 108 (fa31510b, signed CI 48033143484) and the workflow security cleanup (7bf94e9a). No new playback logic.
+- Phone acceptance: Enhanced queue recovery and refill, Like synchronization, player lyrics offset, regular Shuffle, Bluetooth Previous and device-specific lyrics offset. Chromecast was not retested; user accepted promotion on 2026-12-13.
+- Stable uses its existing package, signing and update feed. Upstream app and Core SHAs are recorded in docs/UPSTREAM_INTEGRATION.md.
 
 ### Android build 107 — Navigation fix (2026-12-08)
 
