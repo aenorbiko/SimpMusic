@@ -244,6 +244,7 @@
     <string name="customactivityoncrash_error_activity_error_details_clipboard_label">Информация об ошибке</string>
     <string name="no_update">У вас скачана последняя версия приложения</string>
     <string name="sleep_timer">Таймер сна - %1$s минут(ы)</string>
+    <string name="finish_current_song">Доиграть текущую песню</string>
     <string name="sleep_timer_end_of_song">Таймер сна - Конец песни</string>
     <string name="sleep_timer_off">Таймер сна</string>
     <string name="sleep_minutes">Время отсчета (минуты)</string>

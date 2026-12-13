@@ -21,6 +21,21 @@ SimpMusic Enhanced is a community fork of [the original SimpMusic](https://githu
 
 The recommendation engine is a practical approximation based on YouTube Music's per-song radio results, **not** an official YouTube Music API that accepts two songs together. It requires connectivity and available radio results; occasionally a pair may have no usable recommendation.
 
+## Sleep Timer Lab
+
+### Android build 110 — Sleep Timer Lab (2026-12-13)
+
+**What's new**
+
+- Select **Finish current song** with a preset or custom duration. After time runs out, manual Next changes which song will finish.
+- Connecting a new Bluetooth audio output cancels this mode, including while the last song is playing.
+
+**Technical details**
+
+- Based on signed Stable 109 (6c9ee6b2, CI 49085855898). Lab only, pending phone acceptance.
+- Use elapsed time through pauses and the player end event after seeks. Guard automatic advance, Repeat One, Crossfade, AutoMix and the Cast queue. Remote behavior needs a receiver test.
+- Leave the default timed fade and the separate End of song preset unchanged.
+
 ## Upstream integration Lab (not Stable)
 
 ### Android build 108 — Upstream 2.7.0 Integration Lab (2026-12-08)

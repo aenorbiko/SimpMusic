@@ -1,0 +1,33 @@
+name: SimpMusic Sleep Timer Lab ARM64 APK
+on:
+  push:
+    branches: [feature/enhanced-sleep-timer]
+  workflow_dispatch:
+    inputs:
+      clean_build:
+        description: Build without restored Gradle caches
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: enhanced-sleep-timer-lab-latest-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-debug:
+    uses: ./.github/workflows/enhanced-lab-build.yml
+    with:
+      channel: Sleep Timer Lab
+      lab_property: simpmusicSharedLabExperimental
+      expected_package: com.maxrave.simpmusic.dev.startradio
+      release_tag: enhanced-sleep-timer-lab-latest
+      asset_name: SimpMusic-Sleep-Timer-Lab-arm64.apk
+      expected_branch: feature/enhanced-sleep-timer
+      clean_build: ${{ inputs.clean_build == true }}
+      publish: true
+      shared_update: true
+      whats_new: |
+        - Finish the current song when the timer runs out.
+        - Cancel this mode when a new Bluetooth audio device connects.
+    secrets:
+      signing_bundle: ${{ secrets.SIMP_SIGNING_BUNDLE }}

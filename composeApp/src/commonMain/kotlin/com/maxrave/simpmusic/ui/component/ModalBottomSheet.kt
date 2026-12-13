@@ -12,6 +12,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.MarqueeAnimationMode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import com.maxrave.simpmusic.Platform
+import com.maxrave.simpmusic.getPlatform
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -59,6 +63,7 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -307,6 +312,7 @@ import simpmusic.composeapp.generated.resources.set
 import simpmusic.composeapp.generated.resources.share
 import simpmusic.composeapp.generated.resources.share_url
 import simpmusic.composeapp.generated.resources.simpmusic_lyrics
+import simpmusic.composeapp.generated.resources.finish_current_song
 import simpmusic.composeapp.generated.resources.sleep_minutes
 import simpmusic.composeapp.generated.resources.sleep_timer
 import simpmusic.composeapp.generated.resources.sleep_timer_end_of_song
@@ -1503,12 +1509,13 @@ fun NowPlayingBottomSheet(
     }
 
     if (sleepTimer) {
-        SleepTimerBottomSheet(onDismiss = { sleepTimer = false }) { minutes: Int ->
+        SleepTimerBottomSheet(onDismiss = { sleepTimer = false }) { minutes, finishCurrentSong ->
             if (setSleepTimerEnable) {
                 viewModel.onUIEvent(
                     NowPlayingBottomSheetUIEvent.SetSleepTimer(
                         cancel = false,
                         minutes = minutes,
+                        finishCurrentSong = finishCurrentSong,
                     ),
                 )
             }
@@ -2505,7 +2512,7 @@ fun PlaybackSpeedPitchBottomSheet(
 @Composable
 fun SleepTimerBottomSheet(
     onDismiss: () -> Unit,
-    onSetTimer: (minutes: Int) -> Unit,
+    onSetTimer: (minutes: Int, finishCurrentSong: Boolean) -> Unit,
 ) {
     val coroutineScope = rememberCoroutineScope()
     val modelBottomSheetState =
@@ -2514,6 +2521,7 @@ fun SleepTimerBottomSheet(
     // -1 = nothing selected, Int.MAX_VALUE = End of Song, else = minutes
     var selectedPreset by rememberSaveable { mutableIntStateOf(-1) }
     var showCustomInput by rememberSaveable { mutableStateOf(false) }
+    var finishCurrentSong by rememberSaveable { mutableStateOf(false) }
     var customMinutes by rememberSaveable { mutableStateOf("") }
 
     data class Preset(
@@ -2554,7 +2562,7 @@ fun SleepTimerBottomSheet(
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(horizontal = 16.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             ) {
                 Spacer(modifier = Modifier.height(8.dp))
 
@@ -2725,12 +2733,31 @@ fun SleepTimerBottomSheet(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
+                if (getPlatform() == Platform.Android && selectedPreset != END_OF_SONG_SENTINEL) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().toggleable(
+                            value = finishCurrentSong,
+                            role = Role.Checkbox,
+                            onValueChange = { finishCurrentSong = it },
+                        ).padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Checkbox(checked = finishCurrentSong, onCheckedChange = null)
+                        Text(
+                            text = stringResource(Res.string.finish_current_song),
+                            style = typo().bodyMedium,
+                            color = rememberSurfaceDarkColors().subtitle,
+                        )
+                    }
+                }
+
                 // ── Set button ───────────────────────────────────────────
                 Button(
                     onClick = {
                         when {
                             selectedPreset == END_OF_SONG_SENTINEL -> {
-                                onSetTimer(END_OF_SONG_SENTINEL)
+                                onSetTimer(END_OF_SONG_SENTINEL, false)
                                 coroutineScope.launch {
                                     modelBottomSheetState.hide()
                                     onDismiss()
@@ -2739,7 +2766,7 @@ fun SleepTimerBottomSheet(
                             showCustomInput -> {
                                 val mins = customMinutes.toIntOrNull() ?: 0
                                 if (mins > 0) {
-                                    onSetTimer(mins)
+                                    onSetTimer(mins, finishCurrentSong)
                                     coroutineScope.launch {
                                         modelBottomSheetState.hide()
                                         onDismiss()
@@ -2752,7 +2779,7 @@ fun SleepTimerBottomSheet(
                                 }
                             }
                             selectedPreset > 0 -> {
-                                onSetTimer(selectedPreset)
+                                onSetTimer(selectedPreset, finishCurrentSong)
                                 coroutineScope.launch {
                                     modelBottomSheetState.hide()
                                     onDismiss()

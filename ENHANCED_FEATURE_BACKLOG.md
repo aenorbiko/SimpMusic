@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-13 (Australia/Brisbane).
 
-**Release checkpoint: Android build 109 (SimpMusic 2.7.0 integration) — Lab 108 accepted, Stable promotion approved on 2026-12-13; signed Stable publication pending.**
+**Release checkpoint: Android build 109 (SimpMusic 2.7.0 integration) — Lab 108 accepted, Stable promotion approved on 2026-12-13; signed Stable published (CI 49085855898). Sleep Timer Lab 110 awaiting validation.**
 
 - [Download Stable APK](https://github.com/aenorbiko/SimpMusic/releases/download/enhanced-latest/SimpMusic-Enhanced-arm64.apk)
 - [Release history and technical notes](CHANGELOG.md)
@@ -149,16 +149,17 @@ Bluetooth Lyrics and the reset-dialog follow-up accepted on 2026-12-04. Next aft
 - [ ] Review release packaging for other CPU architectures and public distribution; keep ARM64-only development builds for now.
 - [ ] Consider immutable versioned release tags and a verified update manifest if useful. Current stable-only updater works.
 
-### Sleep Timer — next priority after Stable 109
+### Sleep Timer — Lab 110, feature/enhanced-sleep-timer
 
-- [ ] Add Finish current song to the existing duration Sleep Timer, preserving the old behavior when off. At expiry do not start the next song automatically; manual Next after expiry selects a new song to finish, including repeated Next. Handle pause, seek, repeat, crossfade and cancellation without changing ordinary playback.
-- [ ] Cancel the timer on a newly connected Bluetooth audio device during countdown or waiting for song end; non-audio Bluetooth devices do not cancel it. Reuse existing route monitoring where practical.
+- [x] Add Finish current song to the existing duration Sleep Timer, preserving the old behavior when off. At expiry do not start the next song automatically; manual Next after expiry selects a new song to finish, including repeated Next. Handle pause, seek, repeat, crossfade and cancellation without changing ordinary playback.
+- [x] Cancel the checked duration timer on a newly connected Bluetooth audio device during countdown or waiting for song end; non-audio Bluetooth devices do not cancel it. Reuse existing route monitoring where practical.
+- [ ] Phone acceptance with Custom 1 min: pause through expiry, seek near end, Next twice after expiry, Repeat One, Crossfade, cancel and reconnect Bluetooth before/after expiry. Verify unchecked timed fade, standalone End of song and ordinary playback. Test Cast separately when available.
 - [ ] Separate Home Assistant integration after timer acceptance: opt-in authenticated Android Intent to start a fresh Enhanced 2+1 session from shuffled current Liked Songs and set a 15-minute Finish current song timer; separate stop command. Test cold/background/locked-screen operation subject to Android restrictions; speaker routing is separate. No changes to recommendation algorithm, statistics, Bluetooth autoplay or ordinary playback.
 
 ### Upstream integration — 2.7.0 accepted; future monitoring after Sleep Timer / Home Assistant
 
 - [x] Official app 2.7.0 and pinned Core integrated in Lab 108; signed CI 48033143484 passed. User confirmed queue restore/refill, Like synchronization, regular Shuffle, lyrics controls, Bluetooth Previous and Bluetooth offset. Chromecast not retested. Stable 109 approved 2026-12-13.
-- [ ] Verify Stable 109 signed publication.
+- [x] Stable 109 published from 6c9ee6b2, signed CI 49085855898 passed.
 - [ ] Set up lightweight monitoring of official stable upstream releases, without automatic merge or APK builds.
 
 - [ ] Compare new official SimpMusic releases and pinned `core` submodule against our latest Stable. Adopt needed fixes selectively; do not overwrite Enhanced or automatically merge upstream.
@@ -196,7 +197,7 @@ See [CHANGELOG.md](CHANGELOG.md) for precise build history and evidence.
 | 105 | Bluetooth lyrics timing profiles; two-device phone acceptance and Force stop persistence; Stable publication workflow succeeded |
 | 106 | Lyrics offset Reset dialogs; Default and Q30 inheritance phone-verified; Stable promotion approved |
 | 107 | Single-owner media navigation; signed Stable CI 48019573963 passed and publication verified |
-| 108 (Lab) / 109 (Stable) | Official SimpMusic 2.7.0 integration; Lab 108 accepted, Stable 109 approved; publication pending |
+| 108 (Lab) / 109 (Stable) | Official SimpMusic 2.7.0 integration; Lab 108 accepted, Stable 109 published; CI 49085855898 passed |
 
 Repeat One / manual Next — phone-verified 2026-11-28: the current song repeats normally; manually pressing Next advances to the next track and disables Repeat One. No fix required.
 
@@ -229,4 +230,4 @@ Branch cleanup is a separate maintenance task; check for unique commits and pres
 
 ## Next checkpoint
 
-Stable 109 promotion approved on 2026-12-13. Verify signed publication, then implement Sleep Timer in its own Lab, followed by Home Assistant integration and lightweight upstream release monitoring. Playback error handling and per-song lyrics offset, Ko-fi/About and Backup/Restore remain independent tasks. Capture App Log when playback errors recur; defer speculative optimization.
+Verify Sleep Timer Lab 110 on the phone before any Stable promotion. Home Assistant integration and lightweight upstream release monitoring follow separately. Playback error handling and per-song lyrics offset, Ko-fi/About and Backup/Restore remain independent tasks. Capture App Log when playback errors recur; defer speculative optimization.

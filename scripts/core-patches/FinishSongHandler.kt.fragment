@@ -1,0 +1,36 @@
+    // Runs inside sleepTimerJob on Main. The audio observer is a child of that same job.
+    private suspend fun runFinishSongTimer(minutes: Int): Unit = kotlinx.coroutines.coroutineScope {
+        player.refreshAudioOutputs()
+        val timer = FinishSongTimer(minutes, player.audioOutputs.value) { android.os.SystemClock.elapsedRealtime() }
+        player.finishSongTimer = timer
+        try {
+            launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+                player.audioOutputs.collect { outputs ->
+                    if (player.finishSongTimer === timer && timer.addedBluetoothOutput(outputs)) sleepStop()
+                }
+            }
+            while (true) {
+                val remaining = timer.remainingMs
+                if (remaining == 0L) break
+                val minutesLeft = ((remaining + 59_999L) / 60_000L).toInt()
+                _sleepTimerState.value = SleepTimerState(false, minutesLeft)
+                delay(remaining - (minutesLeft - 1) * 60_000L)
+            }
+            if (player.playbackState == PlayerConstants.STATE_ENDED) {
+                completeFinishSongTimer()
+            } else {
+                _sleepTimerState.value = SleepTimerState(false, -1)
+                player.onFinishSongDeadline()
+            }
+            // Keep both Cancel and device changes live until the player reports the boundary.
+            kotlinx.coroutines.awaitCancellation()
+        } finally {
+            if (player.finishSongTimer === timer) player.finishSongTimer = null
+        }
+    }
+
+    private fun completeFinishSongTimer() {
+        player.finishSongTimer = null
+        sleepTimerJob?.cancel()
+        _sleepTimerState.value = SleepTimerState(true, 0)
+    }

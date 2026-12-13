@@ -69,6 +69,7 @@ runs:
         python3 scripts/test_anonymous_enhanced_radio.py
         python3 scripts/test_start_radio_preserves_playback.py
         python3 scripts/test_player_radio_button.py
+        python3 scripts/test_finish_song.py
         python3 scripts/test_enhanced_launcher_icons.py
     - name: Generate library definitions
       shell: bash
@@ -187,14 +188,14 @@ runs:
           --tests "com.maxrave.simpmusic.viewModel.LyricsOutputOffsetProfilesTest"
     # Pinned upstream core contains an unrelated source-incompatible legacy test.
     # Only exclude it in this temporary runner checkout, as in the tested Lab workflow.
-    - name: Test Bluetooth recommendation badge restoration (isolated core tests)
+    - name: Test Bluetooth badge restoration and sleep timer (isolated core tests)
       shell: bash
       run: |
         set -euo pipefail
         LEGACY="core/data/src/jvmTest/kotlin/com/maxrave/data/librarysync/SyncSupportTest.kt"
         test -f "$LEGACY"
         mv "$LEGACY" "${LEGACY}.disabled"
-        ./gradlew $GRADLE_CACHE_ARGS :data:jvmTest --rerun --tests "com.maxrave.data.mediaservice.RestoredEnhancedRecommendedIdsTest"
+        ./gradlew $GRADLE_CACHE_ARGS :data:jvmTest --rerun --tests "com.maxrave.data.mediaservice.RestoredEnhancedRecommendedIdsTest" --tests "com.maxrave.data.mediaservice.FinishSongTimerTest"
     - name: Verify APK package and export verified file path
       shell: bash
       env:

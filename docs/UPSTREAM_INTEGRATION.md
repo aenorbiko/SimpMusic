@@ -21,5 +21,5 @@ blocker. User approved Stable 109 promotion on 2026-12-13.
 
 Stable 109 uses the tested integration tree plus the retired privileged PR workflow
 cleanup (7bf94e9abbdacd912966ad35af0f7c87d445cf14), with only the versionCode and
-release documentation updated. Stable build/signing/publication verification is
-pending at this checkpoint. No Sleep Timer changes in this release.
+release documentation updated. Signed Stable 109 was published from 6c9ee6b2
+(CI 49085855898). No Sleep Timer changes in this release.

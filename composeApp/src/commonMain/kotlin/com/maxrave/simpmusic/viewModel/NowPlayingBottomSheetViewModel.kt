@@ -342,7 +342,7 @@ class NowPlayingBottomSheetViewModel(
                         mediaPlayerHandler.sleepStop()
                         makeToast(getString(Res.string.sleep_timer_off_done))
                     } else if (ev.minutes > 0) {
-                        mediaPlayerHandler.sleepStart(ev.minutes)
+                        mediaPlayerHandler.sleepStart(ev.minutes, ev.finishCurrentSong)
                     }
                 }
 
@@ -440,6 +440,7 @@ sealed class NowPlayingBottomSheetUIEvent {
     data class SetSleepTimer(
         val cancel: Boolean = false,
         val minutes: Int = 0,
+        val finishCurrentSong: Boolean = false,
     ) : NowPlayingBottomSheetUIEvent()
 
     data class ChangePlaybackSpeedPitch(
