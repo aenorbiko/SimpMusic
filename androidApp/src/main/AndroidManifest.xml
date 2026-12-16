@@ -212,8 +212,8 @@
             android:name=".AppIconLiquidGlass"
             android:enabled="true"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:roundIcon="@mipmap/ic_launcher_round"
+            android:icon="${enhancedLauncherIcon}"
+            android:roundIcon="${enhancedLauncherRoundIcon}"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
