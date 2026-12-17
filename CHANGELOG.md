@@ -23,6 +23,17 @@ The recommendation engine is a practical approximation based on YouTube Music's 
 
 ## Sleep Timer Lab
 
+### Android build 111 — Sleep Timer Lab icon fix (2026-12-17)
+
+**What's new**
+
+- Fixed the Liquid Glass home-screen icon so it uses the active Lab launcher icon.
+
+**Technical details**
+
+- Continues Sleep Timer Lab 110; no timer behavior changes.
+- Lab only. Stable remains unchanged.
+
 ### Android build 110 — Sleep Timer Lab (2026-12-13)
 
 **What's new**
