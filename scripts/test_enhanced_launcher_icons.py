@@ -15,6 +15,16 @@ assert 'isEnhancedStable -> "enhanced_launcher_stable"' in gradle
 assert 'else -> "ic_launcher"' in gradle
 assert 'android:icon="${enhancedLauncherIcon}"' in manifest
 assert 'android:roundIcon="${enhancedLauncherRoundIcon}"' in manifest
+
+manifest_root = ET.fromstring(manifest)
+application = manifest_root.find("application")
+assert application is not None
+liquid_glass_alias = next(
+    alias for alias in application.findall("activity-alias")
+    if alias.get(ns + "name") == ".AppIconLiquidGlass"
+)
+assert liquid_glass_alias.get(ns + "icon") == "${enhancedLauncherIcon}"
+assert liquid_glass_alias.get(ns + "roundIcon") == "${enhancedLauncherRoundIcon}"
 for kind in ("stable", "lab"):
     for suffix in ("", "_round"):
         adaptive = ET.parse(root / "mipmap-anydpi-v26" / f"enhanced_launcher_{kind}{suffix}.xml").getroot()
@@ -47,11 +57,52 @@ if args.apk:
               else "enhanced_launcher_stable" if args.channel == "Enhanced Stable" else "ic_launcher")
     resources = subprocess.check_output([args.aapt, "dump", "resources", args.apk], text=True)
     tree = subprocess.check_output([args.aapt, "dump", "xmltree", args.apk, "AndroidManifest.xml"], text=True)
+
+    def resource_id(resource_name):
+        resource = re.search(
+            r"resource\s+(0x[0-9a-fA-F]+)\s+\S+:mipmap/" + re.escape(resource_name) + r"\b",
+            resources,
+        )
+        assert resource, f"Missing {resource_name} in packaged resources"
+        return resource.group(1).lower()
+
+    def alias_block(alias_name):
+        lines = tree.splitlines()
+        for index, line in enumerate(lines):
+            match = re.match(r"^(\s*)E: activity-alias\b", line)
+            if not match:
+                continue
+            indent = len(match.group(1))
+            end = next(
+                (
+                    position for position in range(index + 1, len(lines))
+                    if re.match(r"^\s*E: ", lines[position])
+                    and len(lines[position]) - len(lines[position].lstrip()) <= indent
+                ),
+                len(lines),
+            )
+            block = "\n".join(lines[index:end])
+            if alias_name in block:
+                return block
+        raise AssertionError(f"Missing launcher alias {alias_name} in compiled manifest")
+
+    def assert_icon_resource(xml_tree, attribute, expected_resource, context):
+        value = re.search(
+            r"A: android:" + attribute + r"\([^)]*\)=@(0x[0-9a-fA-F]+)",
+            xml_tree,
+        )
+        assert value and value.group(1).lower() == resource_id(expected_resource), (
+            f"Wrong {context} {attribute}: expected {expected_resource}"
+        )
+
     for attribute, suffix in (("icon", ""), ("roundIcon", "_round")):
-        resource = re.search(r"resource\s+(0x[0-9a-fA-F]+)\s+\S+:mipmap/" + chosen + suffix + r"\b", resources)
-        assert resource, f"Missing {chosen}{suffix} in packaged resources"
-        value = re.search(r"A: android:" + attribute + r"\([^)]*\)=@(0x[0-9a-fA-F]+)", tree)
-        assert value and value.group(1).lower() == resource.group(1).lower(), f"Wrong manifest {attribute}"
-    print(f"PASS: compiled APK selects {chosen} and its round variant.")
+        assert_icon_resource(tree, attribute, chosen + suffix, "application manifest")
+        assert_icon_resource(
+            alias_block("AppIconLiquidGlass"),
+            attribute,
+            chosen + suffix,
+            "Liquid Glass launcher alias",
+        )
+    print(f"PASS: compiled APK selects {chosen} for application and Liquid Glass alias.")
 else:
     print("PASS: adaptive icons and build-channel selection.")
