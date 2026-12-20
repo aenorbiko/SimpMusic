@@ -1,13 +1,39 @@
 # SimpMusic Enhanced — current feature backlog
 
-Last reviewed: 2026-12-13 (Australia/Brisbane).
+Last reviewed: 2026-12-20 (Australia/Brisbane).
 
-**Release checkpoint: Android build 109 (SimpMusic 2.7.0 integration) — Lab 108 accepted, Stable promotion approved on 2026-12-13; signed Stable published (CI 49085855898). Sleep Timer Lab 110 awaiting validation.**
+**Release checkpoint: Android build 109 (SimpMusic 2.7.0 integration) — Lab 108 accepted, Stable promotion approved on 2026-12-13; signed Stable published (CI 49085855898). Sleep Timer Lab 111 signed and published; phone acceptance incomplete.**
 
 - [Download Stable APK](https://github.com/aenorbiko/SimpMusic/releases/download/enhanced-latest/SimpMusic-Enhanced-arm64.apk)
 - [Release history and technical notes](CHANGELOG.md)
 - [Build and signing rules](docs/ENHANCED_BUILDS.md)
 - [Archived original detailed backlog through Stable 90](https://github.com/aenorbiko/SimpMusic/blob/1065b274a93a57aa86dc1b24ab8fe4e9d8684971/ENHANCED_FEATURE_BACKLOG.md) — historical experiments and original acceptance notes, not current status.
+
+## Current cross-account handoff — 2026-12-20
+
+This is the living checkpoint; update it at each handoff (retain historical test evidence below). Start with [AGENTS.md](AGENTS.md). The handoff docs branch `docs/agent-handoff` is based on the exact active Lab code revision below, but contains documentation-only commits. Do not build or publish it, and do not use it as a replacement release branch. Carry the doc changes into the next authorized feature commit/promotion after checking for newer work.
+
+| Role | Branch / code revision at checkpoint | CI and status |
+| --- | --- | --- |
+| Stable | `main` — [6c9ee6b2e51d80f1ce23aa739eba6023d21d6db3](https://github.com/aenorbiko/SimpMusic/commit/6c9ee6b2e51d80f1ce23aa739eba6023d21d6db3), build 109, official 2.7.0 | [49085855898](https://github.com/aenorbiko/SimpMusic/actions/runs/49085855898) success; signed build/test and APK publication steps confirmed success |
+| Active Lab | `feature/enhanced-sleep-timer` — [5b91ef2f8b331ef830e55a80658f5cb48371c593](https://github.com/aenorbiko/SimpMusic/commit/5b91ef2f8b331ef830e55a80658f5cb48371c593), build 111 | [49976354620](https://github.com/aenorbiko/SimpMusic/actions/runs/49976354620) success; signed build/test and shared Lab publication steps confirmed success; phone acceptance pending |
+| Integration (historical) | `integration/upstream-2.7.0` — 50b588da1a4c694b008ef8a12962e156127c1ac0; accepted integration source fa31510b | Lab 108 accepted, merged to Stable 109; do not promote the old branch again |
+
+GitHub compare at checkpoint: active Sleep Timer branch is 3 commits ahead / 0 behind main. No open PR returned by the GitHub open-PR search; earlier merged PRs #39–41 concern Bluetooth lyrics, reset and navigation. Check live heads/PRs again on resumption. No local/unpushed work is known to this handoff; other sessions' local workspaces were not inspected. CI run steps verified, not a fresh APK download or direct on-device inspection. The rolling `enhanced-latest` tag resolves to an older commit; use the release notes source/build metadata and CI publication evidence, not the tag's target SHA, as installed version evidence.
+
+Active work completed: Finish current song duration mode, Bluetooth audio cancellation, Core patch and deterministic timer regression tests, shared Lab CI caller; build 111 fixes Liquid Glass launcher alias to use the appropriate Lab icon and does not change timer behavior. See Sleep Timer section and CHANGELOG for scope. Existing signed CI runs have passed; no new build for handoff.
+
+### Latest reported phone observations / unfinished acceptance
+
+These observations are from the maintainer's latest development conversation; exact installed build identity and complete test matrix were not supplied in that excerpt, so re-confirm against Lab 111 before attributing a regression.
+
+- Custom timer: keyboard overlaps the interface when opening Custom. Reproduce; fix layout/IME handling minimally.
+- With Finish current song checked, menu status only shows the remaining duration (e.g. Sleep timer 1 minute), not the finish-song condition. Confirm desired concise label, including waiting-for-end state.
+- After finish-song expiry and a later Play, the finished song appears to play again. Desired behavior: resume at the next song, without automatically playing the next song at expiry. Inspect actual player/queue transition, seek/repeat/crossfade and cancellation semantics before choosing a fix. Do not treat a hypothesis as established.
+- Latest report: Bluetooth car connection did not start playback after app was evicted from memory. Bluetooth autoplay setting may simply be off; this is an unverified hypothesis, not a diagnosed regression. First locate/check the existing autoplay setting in the installed Lab (and compare Stable if necessary), distinguish user-selected Bluetooth timer cancellation from ordinary cold media resumption, and capture App Log / build identity if reproduced. Never change Bluetooth autoplay policy speculatively.
+- Outstanding phone matrix: see Sleep Timer checklist below, including paused expiry, repeated manual Next, seek, Repeat One, Crossfade, cancellation/Bluetooth and ordinary timer/End of song; Cast when available. All device checks are pending unless specifically recorded. No Stable promotion approval for Sleep Timer.
+
+**Next single action:** confirm installed Lab build and Bluetooth autoplay configuration, then reproduce cold Bluetooth playback in Lab vs Stable if needed; inspect the existing timer and resumption paths before code changes. Group only the agreed timer UI/resume corrections in the existing branch, not unrelated features. Once the issue is understood, request/perform a single signed Lab build as authorized and give clear phone test steps. Retain Stable 109 until the maintainer explicitly approves promotion. Home Assistant and upstream monitoring remain subsequent separate work.
 
 ## Stabilization and optimization — active phase ended by user agreement (2026-12-03)
 
@@ -149,7 +175,7 @@ Bluetooth Lyrics and the reset-dialog follow-up accepted on 2026-12-04. Next aft
 - [ ] Review release packaging for other CPU architectures and public distribution; keep ARM64-only development builds for now.
 - [ ] Consider immutable versioned release tags and a verified update manifest if useful. Current stable-only updater works.
 
-### Sleep Timer — Lab 110, feature/enhanced-sleep-timer
+### Sleep Timer — Lab 111, feature/enhanced-sleep-timer
 
 - [x] Add Finish current song to the existing duration Sleep Timer, preserving the old behavior when off. At expiry do not start the next song automatically; manual Next after expiry selects a new song to finish, including repeated Next. Handle pause, seek, repeat, crossfade and cancellation without changing ordinary playback.
 - [x] Cancel the checked duration timer on a newly connected Bluetooth audio device during countdown or waiting for song end; non-audio Bluetooth devices do not cancel it. Reuse existing route monitoring where practical.
@@ -230,4 +256,4 @@ Branch cleanup is a separate maintenance task; check for unique commits and pres
 
 ## Next checkpoint
 
-Verify Sleep Timer Lab 110 on the phone before any Stable promotion. Home Assistant integration and lightweight upstream release monitoring follow separately. Playback error handling and per-song lyrics offset, Ko-fi/About and Backup/Restore remain independent tasks. Capture App Log when playback errors recur; defer speculative optimization.
+See the current cross-account handoff below. Home Assistant integration and lightweight upstream release monitoring follow separately. Playback error handling and per-song lyrics offset, Ko-fi/About and Backup/Restore remain independent tasks. Capture App Log when playback errors recur; defer speculative optimization.
