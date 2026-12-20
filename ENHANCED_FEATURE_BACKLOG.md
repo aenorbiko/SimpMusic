@@ -125,6 +125,12 @@ Bluetooth Lyrics and the reset-dialog follow-up accepted on 2026-12-04. Next aft
 
 - [ ] Branch `feature/per-song-lyrics-offset` after Previous. Store a persistent correction for each song, shared across audio outputs and independent of the default/Bluetooth profile. Effective lyrics timing = active device/default offset + song correction. The clock controls in normal and fullscreen Lyrics adjust only the current song; never change the default or Bluetooth profile from these controls. Reset clears only that song's correction to zero, retaining the active device/default offset. Preserve Settings as the place to edit device/default timing and device reset. Test independence across songs, outputs, restart and backup compatibility. No implementation yet.
 
+### Tap-to-sync lyrics — future independent feature (requested 2026-12-21)
+
+- [ ] Add a manual synchronization mode to Add/Edit Lyrics. Paste plain multiline text, play the current song, and tap Sync at the start of each line. Capture the actual player position and automatically select the next non-empty line. Save using the existing line-synced LRC format (`[mm:ss.xx]`).
+- [ ] Allow pause/resume, seeking, undoing the latest mark and correcting individual timestamps before saving. Keep the current track and original plain lyrics safe if cancelled; do not save incomplete/badly ordered timestamps as a finished synchronized lyric. Preserve normal manual LRC and word-synced input and keep Bluetooth/default/per-song display offsets separate from stored track timestamps.
+- [ ] Implement on a separate feature branch in a future Lab; priority not yet assigned. No implementation, tests or APK build requested for this backlog entry.
+
 ### Chromecast / Google Cast — investigate background interruption on recurrence
 
 - [x] User confirmed connection and initial Chromecast playback in Lyrics Offset Reset Lab on 2026-12-04.
